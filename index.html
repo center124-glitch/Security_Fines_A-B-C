@@ -4,11 +4,26 @@
 <meta charset="UTF-8">
 <!--
   ============================================================
-  SBK Fines v6 — ระบบบันทึกสรุปยอดปรับและชดใช้ค่าเสียหาย
+  SBK Fines v9 — ระบบบันทึกสรุปยอดปรับและชดใช้ค่าเสียหาย
   แผนกรักษาความปลอดภัย ศูนย์การค้า Seacon Bangkae
-  Single-file HTML SPA  |  Backend: Code_Fines_v3.gs (Google Apps Script + Google Drive/Sheets)
+  Single-file HTML SPA  |  Backend: Code_Fines_v6.gs (Google Apps Script + Google Drive/Sheets)
   หมวด A ปรับบัตรสูญหาย | หมวด B ปรับผู้รับเหมาทำผิดระเบียบ | หมวด C ยินยอมชดใช้ค่าเสียหาย
 
+  v9: ซิงก์/บันทึก/ดึงข้อมูล เร็วขึ้นและถูกต้อง (คู่ Code_Fines_v6.gs)
+      • เปิดแอป: แสดงข้อมูลที่เก็บในเครื่องทันที แล้วถามเซิร์ฟเวอร์ด้วย "ลายนิ้วมือข้อมูล" (stamp)
+        ถ้าไม่มีอะไรเปลี่ยน เซิร์ฟเวอร์ตอบสั้นๆ ว่าไม่เปลี่ยน (ไม่ส่งข้อมูลทั้งหมดซ้ำ)
+      • บันทึก/แก้/ลบ: รอใบตอบรับแบบที่เซิร์ฟเวอร์รอให้ (ตอบทันทีที่เขียนเสร็จ) แล้วอัปเดตจอจากรายการที่เขียนลงชีตจริง
+        จากนั้นซิงก์เบื้องหลังโดยไม่ต้องรอ — ปุ่มกลับมาใช้งานได้เร็วขึ้น
+      • ซิงก์อัตโนมัติทุก 60 วินาทีขณะเปิดหน้าจอ + เมื่อกลับมาที่แท็บ/อินเทอร์เน็ตกลับมา (เห็นข้อมูลจากเครื่องอื่น)
+      • ปุ่ม "โหลดข้อมูลใหม่" = อ่านสดจากชีตทุกไฟล์ (ไม่ใช้แคช) สำหรับกรณีเพิ่งแก้ชีตด้วยมือ
+      • แคชในเครื่องผูกกับ URL ของ Web App และถูกล้างลายนิ้วมือทันทีเมื่อมีการแก้ในเครื่อง (กันข้อมูลค้างผิด)
+  v8: • รายงาน "ทุกหมวด" (PDF/JPEG/พิมพ์/Excel) แนบหน้ารายละเอียดเฉพาะหมวดที่มีรายการในช่วงนั้น
+          หมวดที่ไม่มีรายการยังแสดงยอด 0 ในหน้าสรุป และระบุไว้ท้ายหน้าสรุปว่าไม่มีรายการ
+      • ใช้คู่ Code_Fines_v5.gs: สร้างไฟล์ปีใหม่ (2570, 2571, …) ในโฟลเดอร์ Drive ให้อัตโนมัติ ไม่ต้องสร้าง/วางไฟล์เอง
+  v7: • ปุ่มเลือกวันที่/เวลา (ไอคอนปฏิทิน/นาฬิกา) มองเห็นชัดทุกธีม — เดิมเมื่อเครื่องตั้งโหมดมืดแต่แอปเลือกธีมสว่าง
+          เบราว์เซอร์วาดไอคอนเป็นสีขาวบนพื้นขาว (เพราะ color-scheme ของหน้าไม่ได้ล็อกเป็น light)
+      • เพิ่มช่อง "ชั้น" (ชั้น B, 1–6, ดาดฟ้า, รอบอาคาร) ทั้ง 3 หมวด: ฟอร์ม • ตาราง+ตัวกรอง • รายงาน A4 • Excel • Google Sheets
+        (ต้องใช้คู่ Code_Fines_v4.gs เพื่อเขียนคอลัมน์ "ชั้น" ลงชีต)
   v6 (ตรวจทานความแม่นยำ + รายงานทางการ):
       • ยืนยันผลบันทึก/ลบจากเซิร์ฟเวอร์จริง (ใบตอบรับ Code_Fines_v3) — แจ้งเลขเอกสารซ้ำ/รหัสผิดได้ทันที
         และการ "แก้ไข" ตรวจว่าค่าใหม่ขึ้นชีตจริง (เดิมยืนยันผ่านทันทีแม้ชีตยังเป็นค่าเก่า)
@@ -29,7 +44,7 @@
       ฝัง Web App URL ไว้ในโค้ดแล้ว (CONFIG.GAS_URL) และเพิ่มปุ่มซ่อน/แสดงเมนูด้านข้าง
 
   วิธีเริ่มใช้งาน
-  1) วางโค้ด Code_Fines_v3.gs ใน Apps Script เดิม → Run authorizeAndTest → Deploy เป็น New version (URL เดิมใช้ต่อได้)
+  1) วางโค้ด Code_Fines_v6.gs ใน Apps Script เดิม → Run authorizeAndTest → Deploy เป็น New version (URL เดิมใช้ต่อได้)
   2) เปิดไฟล์นี้ได้ทันที (ใช้ URL ที่ฝังไว้) — ถ้าต้องใช้ URL อื่นให้กดปุ่ม ⚙ ตั้งค่า
   3) ปีใหม่: เพิ่มไฟล์ "สรุปยอดปรับหมวด A -B-C ... ปี. 2027" ในโฟลเดอร์เดิม ระบบเห็นเอง ไม่ต้องแก้โค้ด
   ============================================================
@@ -404,6 +419,24 @@ html[data-theme=dark] #page-dash .card{background:color-mix(in srgb,var(--card) 
 input[type=text],input[type=number],input[type=date],input[type=time],input[type=search],input[type=url],input[type=password],select,textarea{
   width:100%;padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fbfcff;transition:border-color .15s,box-shadow .15s;min-height:46px}
 textarea{resize:vertical;min-height:84px}
+/* v7: ปุ่มเปิดปฏิทิน/นาฬิกาของช่องวันที่-เวลา
+   สาเหตุเดิม: meta color-scheme "light dark" ทำให้เครื่องที่ตั้งโหมดมืดวาดไอคอนเป็นสีขาว แม้แอปจะเลือกธีมสว่าง
+   แก้ 2 ชั้น: (1) ล็อก color-scheme ตามธีมของแอป  (2) วาดไอคอนเองเป็น SVG สีเข้ม/สีอ่อนตามธีม พร้อมพื้นปุ่ม ให้เห็นชัดและกดง่าย */
+html:not([data-theme=dark]){color-scheme:light}
+input[type=date],input[type=time]{position:relative;color:var(--ink)}
+input[type=date]::-webkit-calendar-picker-indicator,input[type=time]::-webkit-calendar-picker-indicator{
+  opacity:1;cursor:pointer;width:22px;height:22px;padding:5px;margin-left:6px;border-radius:9px;color:transparent;
+  background:color-mix(in srgb,var(--t,#4f46e5) 12%,transparent) center/18px 18px no-repeat;transition:background-color .15s}
+input[type=date]::-webkit-calendar-picker-indicator{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2347507a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='2.5'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4'/%3E%3Ccircle cx='8' cy='14' r='.9' fill='%2347507a'/%3E%3Ccircle cx='12' cy='14' r='.9' fill='%2347507a'/%3E%3Ccircle cx='16' cy='14' r='.9' fill='%2347507a'/%3E%3C/svg%3E")}
+input[type=time]::-webkit-calendar-picker-indicator{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2347507a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3.5 2'/%3E%3C/svg%3E")}
+input[type=date]::-webkit-calendar-picker-indicator:hover,input[type=time]::-webkit-calendar-picker-indicator:hover{background-color:color-mix(in srgb,var(--t,#4f46e5) 24%,transparent)}
+html[data-theme=dark] input[type=date]::-webkit-calendar-picker-indicator{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8ebfa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4.5' width='18' height='16.5' rx='2.5'/%3E%3Cpath d='M3 9.5h18M8 2.5v4M16 2.5v4'/%3E%3Ccircle cx='8' cy='14' r='.9' fill='%23e8ebfa'/%3E%3Ccircle cx='12' cy='14' r='.9' fill='%23e8ebfa'/%3E%3Ccircle cx='16' cy='14' r='.9' fill='%23e8ebfa'/%3E%3C/svg%3E")}
+html[data-theme=dark] input[type=time]::-webkit-calendar-picker-indicator{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8ebfa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3.5 2'/%3E%3C/svg%3E")}
+/* ดรอปดาวน์ "ชั้น" — ลูกศรวาดเองให้เห็นชัดทั้งสองธีม */
+select.floorsel{appearance:none;-webkit-appearance:none;padding-right:40px;cursor:pointer;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2347507a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;background-size:18px}
+html[data-theme=dark] select.floorsel{background-repeat:no-repeat;background-position:right 13px center;background-size:18px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8ebfa' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")}
+.tag.fl{background:color-mix(in srgb,var(--t,#4f46e5) 12%,transparent);color:var(--ink2);white-space:nowrap}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--t);box-shadow:0 0 0 4px color-mix(in srgb,var(--t) 18%,transparent);background:#fff}
 .f.invalid input,.f.invalid select,.f.invalid textarea{border-color:var(--err);background:#fff6f6}
 .chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
@@ -430,7 +463,7 @@ input:focus,select:focus,textarea:focus{outline:0;border-color:var(--t);box-shad
 /* =====================================================================
    6) Data table (เดสก์ท็อป = ตาราง, มือถือ = การ์ด)
    ===================================================================== */
-.tools{display:grid;grid-template-columns:1.6fr repeat(3,1fr) auto;gap:10px;margin-bottom:12px;align-items:end}
+.tools{display:grid;grid-template-columns:1.5fr repeat(4,1fr) auto;gap:10px;margin-bottom:12px;align-items:end}   /* v7: +ตัวกรองชั้น */
 @media (max-width:1000px){.tools{grid-template-columns:1fr 1fr}.tools .f{grid-column:auto}}
 .tools .f{grid-column:auto}
 .sumstrip{display:flex;gap:18px;flex-wrap:wrap;align-items:center;padding:12px 16px;border-radius:14px;background:var(--ts);color:var(--td);margin-bottom:12px;font:500 15px 'Prompt'}
@@ -509,7 +542,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:15px;min-width:980px;bac
 .a4 .rh .yr{margin-left:auto;text-align:right;font:700 40px/1 'Prompt'}
 .a4 .rh .yr small{display:block;font:500 13px 'Sarabun';opacity:.9;margin-bottom:4px}
 .a4 .rb{flex:1;padding:16px 34px 10px;min-height:0;overflow:hidden}
-.a4 .rf{display:flex;justify-content:space-between;align-items:center;padding:8px 34px 12px;font-size:12.5px;color:#7a82a6;border-top:1px solid #e4e8f6;margin:0 34px;padding-left:0;padding-right:0}
+.a4 .rf span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}.a4 .rf .pn{flex:none}
+.a4 .rf{display:flex;justify-content:space-between;align-items:center;gap:14px;white-space:nowrap;padding:8px 34px 12px;font-size:12.5px;color:#7a82a6;border-top:1px solid #e4e8f6;margin:0 34px;padding-left:0;padding-right:0}
 .a4.cA{--rc1:#3730a3;--rc2:#6366f1}.a4.cB{--rc1:#b45309;--rc2:#f59e0b}.a4.cC{--rc1:#9f1239;--rc2:#f43f5e}
 .a4 table{width:100%;border-collapse:collapse;font-size:13px;line-height:1.45}
 .a4 th{background:var(--hb,#eef0ff);color:var(--hc,#3730a3);font:600 12.5px 'Prompt';padding:7px 8px;text-align:left;border:1px solid #d9def2}
@@ -954,7 +988,7 @@ html[data-theme=dark] #btnPrint{background:linear-gradient(135deg,#3b3f86,#2e327
         <button class="nav" data-go="B" type="button"><svg class="i"><use href="#i-hat"/></svg><span>หมวด B <small class="hide-m">ผู้รับเหมา</small></span><i class="dot"></i></button>
         <button class="nav" data-go="C" type="button"><svg class="i"><use href="#i-hand"/></svg><span>หมวด C <small class="hide-m">ชดใช้</small></span><i class="dot"></i></button>
         <button class="nav" data-go="report" type="button"><svg class="i"><use href="#i-report"/></svg><span>รายงาน</span></button>
-        <span class="tabfoot">เวอร์ชัน <span id="verTxt">v6</span> • <span id="recCount">—</span></span>
+        <span class="tabfoot">เวอร์ชัน <span id="verTxt">v9</span> • <span id="recCount">—</span></span>
       </nav>
     </header>
 
@@ -1054,7 +1088,7 @@ html[data-theme=dark] #btnPrint{background:linear-gradient(135deg,#3b3f86,#2e327
 
 <script>
 /* =====================================================================
-   SBK Fines v6 — JavaScript
+   SBK Fines v9 — JavaScript
    โครงสร้าง: 1) CONFIG/SEED  2) PURE (ทดสอบได้)  3) Storage/State  4) UI helper
               5) Cloud API   6) หมวด A/B/C  7) Dashboard  8) รายงาน/Export
               9) Settings/PWA  10) Splash/Idle lock  11) init
@@ -1063,8 +1097,11 @@ html[data-theme=dark] #btnPrint{background:linear-gradient(135deg,#3b3f86,#2e327
 
 /* ============ 1) CONFIG ============ */
 const CONFIG = {
-  APP_VER: 'v6',
-  API_VER_MIN: 3,                 // Code_Fines_v3.gs ขึ้นไปจึงมีใบตอบรับผลบันทึก (รุ่นเก่ายังใช้ได้แต่ยืนยันผลแบบเดิม)
+  APP_VER: 'v9',
+  API_VER_FAST: 6,               // Code_Fines_v6 ขึ้นไป: แคช + notModified + ใบตอบรับแบบรอ
+  SYNC_INTERVAL_MS: 60000,       // ซิงก์อัตโนมัติขณะเปิดหน้าจอ
+  STAMP_KEY: 'sbkfines.v2.stamp',
+  API_VER_MIN: 4,                 // Code_Fines_v3.gs ขึ้นไปจึงมีใบตอบรับผลบันทึก (รุ่นเก่ายังใช้ได้แต่ยืนยันผลแบบเดิม)
   RECEIPT_TRIES: 12,              // ถามผลบันทึกจากเซิร์ฟเวอร์สูงสุด ~12 ครั้ง (รวม ~30 วินาที)
   GAS_URL: 'https://script.google.com/macros/s/AKfycbx9u9NfNu0TOFqegM0GKdR_F_ylbqyJnna5kDhk9PFUCoOpCVhDMihOK7OjaBGe31Jr/exec',   // Web App ของ Apps Script (ค่าในปุ่ม ⚙ ตั้งค่าของเครื่องนั้นๆ สำคัญกว่า)
   SPLASH_MS: 3500,                // Auto-Enter หลังเปิดแอป (2–4 วินาทีตามสเปก)
@@ -1092,12 +1129,27 @@ const CATS = {
 };
 const CAT_KEYS = ['A', 'B', 'C'];
 const PAY_TYPES = ['เงินสด', 'โอน'];
+/* ชั้นที่เกิดเหตุ (v7) — เก็บเป็นรหัสสั้น แสดงผลผ่าน floorLabel() */
+const FLOORS = ['B', '1', '2', '3', '4', '5', '6', 'ดาดฟ้า', 'รอบอาคาร'];
 
 /* ข้อมูลจริงจาก Excel 2024–2026 (สร้างโดยสคริปต์ตรวจทานยอดรวมตรงกับไฟล์ต้นฉบับทุกชีต) */
 const SEED = [{"id":"SEED-2024-A-001","cat":"A","date":"2024-03-17","time":"","name":"นาย อนาวิล เนตร์สระน้อย (บ.PSG)","idcard":"","docNo":"FR2400150","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-002","cat":"A","date":"2024-03-19","time":"","name":"นาย เจษฎากร ศาลา (บ.PSG)","idcard":"","docNo":"FR2400153","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-003","cat":"A","date":"2024-03-22","time":"","name":"นาย เจริญ กลิ่นเสือ","idcard":"","docNo":"FR2400157","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-004","cat":"A","date":"2024-03-30","time":"","name":"นาย ศรัณญ์พร ช่วยคิด","idcard":"","docNo":"FR2400174","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-005","cat":"A","date":"2024-04-19","time":"","name":"นาย อิทธิกร พวกสันเทียะ","idcard":"","docNo":"FR2400200","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-006","cat":"A","date":"2024-04-25","time":"","name":"น.ส. กษิตา ชะนะพันธ์","idcard":"","docNo":"FR2400205","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-007","cat":"A","date":"2024-04-30","time":"","name":"นาง อุไรวรรณ พูนประสิทธ์","idcard":"","docNo":"FR2400215","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-008","cat":"A","date":"2024-05-09","time":"","name":"นาย นพรัตน์ ศรีคำลือ","idcard":"","docNo":"FR2400233","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-009","cat":"A","date":"2024-05-19","time":"","name":"นาย ณัฐวุฒิ บุญศรี","idcard":"","docNo":"FR2400247","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-010","cat":"A","date":"2024-05-25","time":"","name":"นาย ธีรเดช แต้มพงษ์","idcard":"","docNo":"FR2400253","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-011","cat":"A","date":"2024-05-29","time":"","name":"นาย สมภพ รู้เงื่อน","idcard":"","docNo":"FR2400257","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-012","cat":"A","date":"2024-06-04","time":"","name":"นาย ธีรชัย บรรจงนอก","idcard":"","docNo":"FR2400270","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-013","cat":"A","date":"2024-06-16","time":"","name":"นาย สุวัฒน์ กันนะลา","idcard":"","docNo":"FR2400287","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-014","cat":"A","date":"2024-06-17","time":"","name":"นาย ประสงฆ์ ปันทอง","idcard":"","docNo":"FR2400290","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-015","cat":"A","date":"2024-06-19","time":"","name":"นาย สมพล สุวรรณ์","idcard":"","docNo":"FR2400292","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-016","cat":"A","date":"2024-06-30","time":"","name":"นาย ประวิทย์ เกิดบุตร","idcard":"","docNo":"FR2400312","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-017","cat":"A","date":"2024-06-30","time":"","name":"นาย Nguon Chea","idcard":"","docNo":"FR2400313","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-018","cat":"A","date":"2024-07-02","time":"","name":"น.ส.ทองการณ์ ลาภสาร","idcard":"","docNo":"FR2400315","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-019","cat":"A","date":"2024-07-04","time":"","name":"นาย อนันต์ จันตะเคียน","idcard":"","docNo":"FR2400317","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-020","cat":"A","date":"2024-07-04","time":"","name":"นาย พินิจ เขตเขว้า","idcard":"","docNo":"FR2400318","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-021","cat":"A","date":"2024-07-05","time":"","name":"นาย สุเทพ เกตุกัณ","idcard":"","docNo":"FR2400319","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-022","cat":"A","date":"2024-07-07","time":"","name":"นาย เศรษฐพล คงสบาย","idcard":"","docNo":"FR2400322","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-023","cat":"A","date":"2024-07-08","time":"","name":"นาย จักรพงษ์ คงสบาย","idcard":"","docNo":"FR2400327","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-024","cat":"A","date":"2024-08-02","time":"","name":"นาย Keopaseut Vi Om","idcard":"","docNo":"FR2400359","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-025","cat":"A","date":"2024-08-12","time":"","name":"นาย สุทธิพงศ์ วงเดือน","idcard":"","docNo":"FR2400367","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-026","cat":"A","date":"2024-09-15","time":"","name":"นาย ศราวุธ สารีบุตร","idcard":"1430200208980","docNo":"FR2400423","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-027","cat":"A","date":"2024-09-20","time":"","name":"นาย มนัส ปัจฉิม","idcard":"","docNo":"FR2400425","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-028","cat":"A","date":"2024-09-26","time":"","name":"นาย สุชาติ ปัคมา","idcard":"3310400953481","docNo":"FR2400432","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-029","cat":"A","date":"2024-10-18","time":"","name":"นาย เสกสัน จันทร์กระจ่าง","idcard":"3110401423470","docNo":"FR2400464","detail":"ทำบัตรผู้มาติดต่อสูญหาย","amount":200,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-030","cat":"A","date":"2024-10-29","time":"","name":"นาย อาทิตย์ ศรีสวัสดิ์","idcard":"","docNo":"FR2400471","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-031","cat":"A","date":"2024-11-15","time":"","name":"นาย จักรี พลยางนอก","idcard":"1301300125573","docNo":"FR2400496","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-032","cat":"A","date":"2024-11-27","time":"","name":"นาย Muang Hang Zen Aung","idcard":"","docNo":"FR2400509","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-033","cat":"A","date":"2024-12-03","time":"","name":"นาย วรพล บรรดิสถ์","idcard":"1102002009888","docNo":"FR2400517","detail":"ทำบัตรส่งของสูญหาย","amount":200,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-A-034","cat":"A","date":"2024-12-12","time":"","name":"นาย คนองชัย ทานุมา","idcard":"","docNo":"FR2400532","detail":"ทำบัตรส่งของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-001","cat":"B","date":"2024-03-14","time":"","name":"บ.บุคคล","idcard":"","docNo":"FR2400147","detail":"ทำกระเบื้องเป็นรอยยาว","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-002","cat":"B","date":"2024-05-09","time":"","name":"บ.อาบี-1331 เอ็นจิเนียริ่ง จำกัด","idcard":"105562061669","docNo":"FR2400232","detail":"เกิดอัคคีภัยขณะ เชื่อมโครงเหล็กโถงลิฟต์ขนของชั้น 5","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-003","cat":"B","date":"2024-05-23","time":"","name":"บ.ชีเอิน อินทีเรีย ดีไซน์ จำกัด","idcard":"745565002501","docNo":"FR2400252","detail":"รถเข็นชนกับประตูลิฟต์","amount":20000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-004","cat":"B","date":"2024-06-06","time":"","name":"บ.อินเทอร์เรีย","idcard":"","docNo":"FR2400275","detail":"ขนอุปกรณ์ทำให้กระเบื้องเป็นรอย","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-005","cat":"B","date":"2024-06-14","time":"","name":"บ.เอ็กซ์แซกอาร์ท","idcard":"","docNo":"FR2400284","detail":"เก็บวัตถุไวไฟไว้ในพื้นที่","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-006","cat":"B","date":"2024-06-15","time":"","name":"บ. มีบิลท์","idcard":"","docNo":"FR2400285","detail":"ทำผิดกฎระเบียบ","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-007","cat":"B","date":"2024-06-19","time":"","name":"บ.มีบิลท์ จำกัด","idcard":"","docNo":"FR2400294","detail":"ไม่มีอุปกรณ์ Safety ขณะปฏิบัติงาน","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-008","cat":"B","date":"2024-06-19","time":"","name":"บ.มีบิลท์ จำกัด","idcard":"","docNo":"FR2400295","detail":"แอบสูบบุหรี่และเก็บวัถตุไวไฟไวในพื้นที่","amount":11000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-009","cat":"B","date":"2024-07-07","time":"","name":"นาย อนิรุตต์ ชนะมล","idcard":"","docNo":"FR2400323","detail":"แอบสูบบุหรี่ในพื้นที่","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-010","cat":"B","date":"2024-07-09","time":"","name":"บ.สเตมเทค","idcard":"","docNo":"FR2400328","detail":"แอบสูบบุหรี่ในพื้นที่","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-011","cat":"B","date":"2024-07-16","time":"","name":"บ.101 เดดเคอร์เรชั่น","idcard":"","docNo":"FR2400335","detail":"ทำน้ำรั่วใส่ร้านวัตสัน","amount":5000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-012","cat":"B","date":"2024-07-23","time":"","name":"บ.ซันโย S.M.I","idcard":"","docNo":"FR2400345","detail":"ทำผิดระเบียบของศูนย์ฯ","amount":6000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-013","cat":"B","date":"2024-08-01","time":"","name":"บริษัท ส.จงดี","idcard":"","docNo":"FR2400358","detail":"ผิดกฎรระเบียบ ไม่แลกบัตรเข้าทำงาน","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-014","cat":"B","date":"2024-08-05","time":"","name":"น.ส. ปราจิน มีอ่อน (พนักงาน Sizzler)","idcard":"","docNo":"FR2400361","detail":"ใช้บัตรแทนกัน","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-015","cat":"B","date":"2024-08-05","time":"","name":"นาย สรพงศ์ ผอดพันธ์ (บ. ธนภูมิ) ออกใบเสร็จในนามบุคคล","idcard":"","docNo":"FR2400362","detail":"เข็นรถใช้ป้ายห้องน้ำโซน B","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-016","cat":"B","date":"2024-08-12","time":"","name":"น.ส. ศิริลักษณ์ สุทธิแพทย์ (บ.เอ็กตร้าไลฟ์) ออกใบเสร็จในนามบุคคล","idcard":"","docNo":"FR2400366","detail":"ทำพื้นที่ส่วนกลางสกปรก","amount":2000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-017","cat":"B","date":"2024-08-14","time":"","name":"ผรม.รีโนเวท","idcard":"","docNo":"FR2400370","detail":"ทำงานมีฝุ่นลง HBL","amount":3000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-018","cat":"B","date":"2024-08-18","time":"","name":"ผรม. บ.เวิร์คโซน","idcard":"","docNo":"FR2400377","detail":"แอบสูบบุหรี่ในพื้นที่","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-019","cat":"B","date":"2024-08-19","time":"","name":"ผรม. บเอ็นเนอร์เทียฯ","idcard":"","docNo":"FR2400380","detail":"ไม่สวมอุปกรณ์ Safety","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-020","cat":"B","date":"2024-08-25","time":"","name":"นาย พีระวัส มุ่งเมืองกลาง (ผรม.JPT) ออกใบเสร็จในนามบุคคล","idcard":"","docNo":"FR2400388","detail":"ไม่สวมอุปกรณ์ Safety","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-021","cat":"B","date":"2024-08-29","time":"","name":"ผรม.ซูกิชิ ชั้น 4","idcard":"","docNo":"FR2400394","detail":"ฝ่าฝืนทำงาน Hot work","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-022","cat":"B","date":"2024-08-29","time":"","name":"ผรม. BQQ Plaza","idcard":"","docNo":"FR2400395","detail":"เข็นอุปกรณ์ชนบูทธคิเซกิ ชั้น 4","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-023","cat":"B","date":"2024-09-08","time":"","name":"ผรม.ร้านวาโก้ (ออกใบเสร็จในนามบริษัท วงปี กรุ๊ป จำกัด)","idcard":"","docNo":"FR2400414","detail":"แอบใช้ปลั๊กเปลือยในพื้นที่ทำงาน","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-024","cat":"B","date":"2024-09-12","time":"","name":"ผรม.ซี.วี.ที. อินทีเรีย แอนด์ซายน์ จำกัด","idcard":"","docNo":"FR2400417","detail":"ทำน้ำรั่วลง Office mate ชั้น B","amount":5000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-025","cat":"B","date":"2024-09-13","time":"","name":"ผรม.EGV","idcard":"","docNo":"FR2400421","detail":"ฝ่าฝืนทำงาน hot work ภายในพื้นที่","amount":10000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-026","cat":"B","date":"2024-09-23","time":"","name":"ผรม.เอ็กตร้าไลฟ์","idcard":"","docNo":"FR240029","detail":"ทำงานประกายไฟร่วมกับวัตถุไฟไวและไม่สวมรองเท้าขณะทำงาน","amount":11000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-027","cat":"B","date":"2024-10-11","time":"","name":"ผรม. บริษัท โปรเดดเคอร์ จำกัด","idcard":"","docNo":"FR2400454","detail":"ไม่แลกบัตรก่อนเข้าทำงาน และเจอเด็กอายุต่ำกว่า 18 เข้าพื้นที่","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-B-028","cat":"B","date":"2024-10-31","time":"","name":"ผรม.เอ็นเทอร์เนีย","idcard":"","docNo":"FR2400474","detail":"เก็บวัตถุไฟไวไว้ในพื้นที่ทำงาน","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-001","cat":"C","date":"2024-03-11","time":"","name":"บ.ไฉ่ซิ้งเอี๊ย","idcard":"","docNo":"FR2400140","detail":"ทำกระเบื้องแตก 3 แผ่น","amount":3000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-002","cat":"C","date":"2024-03-27","time":"","name":"ร้านขายน้ำตาลสดในงานกาดมั่วชั้น 1","idcard":"","docNo":"FR2400168","detail":"ทำน้ำไหล น้ำแตกในลิฟต์","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-003","cat":"C","date":"2024-06-27","time":"","name":"บ.ซีเอ็นทีเรีย ดีไซด์","idcard":"","docNo":"FR2400308","detail":"ทำกระเบื้องแตก 3 แผ่น","amount":3000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-004","cat":"C","date":"2024-07-20","time":"","name":"นาย สมชาย คงสัมพันธ์","idcard":"","docNo":"FR2400341","detail":"ทำหมึกจากเครื่องปริ้นเลอะพื้นที่","amount":2000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-005","cat":"C","date":"2024-07-21","time":"","name":"The pizza company","idcard":"","docNo":"FR2400343","detail":"ไม่ปิดวาล์วแก๊ส","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-006","cat":"C","date":"2024-08-28","time":"","name":"ผรม.EGV","idcard":"","docNo":"FR2400392","detail":"รถเข็นชนผนังห้อง","amount":3000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-007","cat":"C","date":"2024-09-24","time":"","name":"ผรม.ซี.วี.ที. อินทีเรีย แอนด์ซายน์ จำกัด","idcard":"","docNo":"FR2400431","detail":"คราบกระเบื้องแตกจำนวน 7 แผ่น","amount":7000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-008","cat":"C","date":"2024-10-10","time":"","name":"ผรม. บริษัท เพาเวอร์สแควร์","idcard":"","docNo":"FR2400452","detail":"เดินรางไฟบนฝ้า ทำให้ฝ้าชำรุด","amount":10000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-009","cat":"C","date":"2024-11-01","time":"","name":"ผรม. บริษัท เอ็กแซ็คอาร์ท จำกัด","idcard":"","docNo":"FR24000475","detail":"ขนส่งเกิน Loading ทำให้ลิฟต์ขนส่งชำรุด","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-010","cat":"C","date":"2024-11-06","time":"","name":"นาย สุนทร คงกลาง","idcard":"","docNo":"FR24000485","detail":"แอบใช้รถเข็นของเกินจากเวลาที่กำหนด","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-011","cat":"C","date":"2024-11-11","time":"","name":"ผรม. บริษัท เอ็นเนอร์เทีย อินเตอร์","idcard":"","docNo":"FR24000491","detail":"มีฝุ่นจากการทำงานเข้าร้านค้า","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2024-C-012","cat":"C","date":"2024-12-26","time":"","name":"บ.เพาเวอร์สแควร์","idcard":"","docNo":"FR2400553","detail":"เดินท่อประปาบนฝ้า ทำให้สายกล้อง CCTV ขาด","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-001","cat":"A","date":"2025-01-12","time":"","name":"นาย วิษณุ จันทรวรานนท์","idcard":"","docNo":"FR2500014","detail":"ทำบัตรส่งของสูญหาย","amount":200,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-002","cat":"A","date":"2025-01-20","time":"","name":"นาย ปิยะนัฐ ตุ่นทา","idcard":"","docNo":"FR2500025","detail":"ทำบัตรส่งของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-003","cat":"A","date":"2025-02-02","time":"","name":"นาย อดุลย์ มะหันส์","idcard":"","docNo":"FR2500039","detail":"ทำบัตรสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-004","cat":"A","date":"2025-02-04","time":"","name":"นาย วีระชัย ธรรมสิงห์","idcard":"","docNo":"FR2500042","detail":"ทำบัตรส่งของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-005","cat":"A","date":"2025-02-23","time":"","name":"นาย วิสันติ บุญปลิว","idcard":"","docNo":"FR2500073","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-006","cat":"A","date":"2025-03-18","time":"","name":"น.ส. ศิรินักตร์ชา เวชกามา","idcard":"","docNo":"FR2500104","detail":"ทำบัตรผู้มาติดต่อสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-007","cat":"A","date":"2025-04-04","time":"","name":"นาย เพรียว พาน","idcard":"","docNo":"FR2500121","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-008","cat":"A","date":"2025-06-28","time":"","name":"นาย ปิยะณัฐ สุทิน","idcard":"1140600128684","docNo":"FR2500216","detail":"ทำบัตรส่งของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-009","cat":"A","date":"2025-08-09","time":"","name":"นาย ชาติวุธิ สมยา","idcard":"1102002571837","docNo":"FR2500260","detail":"ปรับบัตรผู้มาติดต่อสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-010","cat":"A","date":"2025-08-21","time":"","name":"นาย ธนาวุฒิ ปัดถามัย","idcard":"1119900832466","docNo":"FR2500272","detail":"ปรับบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-011","cat":"A","date":"2025-09-04","time":"","name":"นาย THEAV PHAL","idcard":"6671300332610","docNo":"FR2500283","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-012","cat":"A","date":"2025-09-05","time":"","name":"นาย สุนันท์ คำวาระ","idcard":"5670801087932","docNo":"FR2500285","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-013","cat":"A","date":"2025-09-25","time":"","name":"นาย นัทธพงศ์ แซ่เติ๋น","idcard":"","docNo":"FR2500312","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-014","cat":"A","date":"2025-11-08","time":"","name":"นาย ทองยศ ธาดคะดี","idcard":"147020077737","docNo":"FR2500357","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-015","cat":"A","date":"2025-11-11","time":"","name":"Mr. Nal Soe","idcard":"2210114606 (สัญชาติพม่า)","docNo":"FR2500363","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-A-016","cat":"A","date":"2025-12-09","time":"","name":"น.ส. อิน เป เป นิว","idcard":"0011931118906 (สัญชาติ พม่า)","docNo":"FR2500396","detail":"ทำบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-001","cat":"B","date":"2025-02-07","time":"","name":"ผรม. บริษัท PWTC จำกัด","idcard":"105554018920","docNo":"FR2500048","detail":"ทำแคมป์เหล็กยึดท่อร่วงจากที่สูง","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-002","cat":"B","date":"2025-02-22","time":"","name":"ผรม. บริษัท ภาริช เมคเกอร์ จำกัด","idcard":"105567190491","docNo":"FR2500069","detail":"เก็บวัตถุไวไฟในพื้นที่","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-003","cat":"B","date":"2025-02-22","time":"","name":"ผรม. บริษัท มีบิลท์ จำกัด","idcard":"125558002386","docNo":"FR2500071","detail":"แอบใช้ปลั๊กเปลือยไม่ได้มาตรฐาน","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-004","cat":"B","date":"2025-03-23","time":"","name":"บ.โปร เอ็กซิบิชัน แพลนเนอร์","idcard":"105546026161","docNo":"FR2500113","detail":"ทำงานปูกระเบื้อง ทำให้กระเบื้องป็นรอย","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-005","cat":"B","date":"2025-04-11","time":"","name":"ผรม. บ.PWTC จำกัด","idcard":"105554018920","docNo":"FR2500129","detail":"ทำงานท่อน้ำดาดาฟ้า ทำให้มีน้ำขังลงมายังร้านค้าในพื้นที่","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-006","cat":"B","date":"2025-04-21","time":"","name":"ผรม. บ.ออซั่มไทย จำกัด","idcard":"105563044792","docNo":"FR2500140","detail":"แอบสูบบุหรี่ในพื้นที่","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-007","cat":"B","date":"2025-04-25","time":"","name":"นาย พิทักษ์ เกาะรัมย์","idcard":"","docNo":"FR2500145","detail":"เข้าทำงานโดยไม่แลกบัตร","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-008","cat":"B","date":"2025-05-06","time":"","name":"นาย ธนวัฒน์ หงษ์ชุมแพ","idcard":"3421000322328","docNo":"FR2500158","detail":"แอบสูบบุหรี่ในพื้นที่","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-009","cat":"B","date":"2025-06-30","time":"","name":"ผรม. บ.88 วิศวกรรม จำกัด","idcard":"135564023934","docNo":"FR2500219","detail":"แอบทำงาน Hot work","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-010","cat":"B","date":"2025-07-23","time":"","name":"นาย นัทธพงศ์ ลิขิต","idcard":"1619900334844","docNo":"FR2500238","detail":"เข็นรถส่งของชนประตูลิฟต์ ทำให้เสียหาย","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-011","cat":"B","date":"2025-08-25","time":"","name":"ห้างหุ้นส่วนจำกัด ทริเปิล เอ็นเตอร์ไพรซ์","idcard":"103517010323","docNo":"FR2500276","detail":"ทำน้ำรั่วพื้นที่ส่วนกลาง","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-012","cat":"B","date":"2025-08-27","time":"","name":"น.ส. รติชา ประภาพรพิพัฒน์","idcard":"1100801323042","docNo":"FR2500278","detail":"ทำน้ำหกใส่บรรไดเลื่อน","amount":2000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-013","cat":"B","date":"2025-09-09","time":"","name":"ผรม.EGV","idcard":"","docNo":"FR2500288","detail":"ไม่สวมใส่อุปกรณ์ Safety","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-014","cat":"B","date":"2025-09-09","time":"","name":"นาย สุทธิชัย ถาวรพันธ์","idcard":"1100400706901","docNo":"FR2500290","detail":"ทำงานแล้วมีเศษฝุ่นลงไปภายในบูทธร้านค้าชั้น 1","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-015","cat":"B","date":"2025-09-13","time":"","name":"ผรม. บ.เอ็นเนอร์เทีย","idcard":"","docNo":"FR2500296","detail":"ทิ้งขยะในพื้นที่","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-016","cat":"B","date":"2025-10-19","time":"","name":"ผรม. บ. Power Square","idcard":"","docNo":"FR2500339","detail":"ฝ่าฝืนทำงาน Hot Work","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-017","cat":"B","date":"2025-10-29","time":"","name":"น.ส. อมรศรี ผิวเอี่ยน","idcard":"","docNo":"FR2500345","detail":"รื้อนถอนร้านค้า ทำให้พื้นสกปรก","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-018","cat":"B","date":"2025-11-24","time":"","name":"ผรม. บ. PWTC จำกัด","idcard":"","docNo":"FR2500381","detail":"ไม่สวมชุดอุปกรณ์ Safety 2 ชุด","amount":2000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-019","cat":"B","date":"2025-11-30","time":"","name":"ผรม. บ.Power Square","idcard":"","docNo":"FR2500386","detail":"ไม่สวมชุดอุปกรณ์ Safety","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-020","cat":"B","date":"2025-12-02","time":"","name":"ผรม. บ.พุช มีเดีย จำกัด","idcard":"","docNo":"FR2500387","detail":"ติดตั้งจอ LED ชั้น 1 Hall A ทำให้มีฝุ่นจนร้านค้าได้รับผลกระทบ","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-B-021","cat":"B","date":"2025-12-27","time":"","name":"ผรม. บ.เจริญมั่งมีทรัพย์ 99 ดีไซด์ จำกัด","idcard":"","docNo":"FR2500409","detail":"ติดตั้งจอ LED ชั้น 1 Hall B ทำพื้นที่สกปรก","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-C-001","cat":"C","date":"2025-01-10","time":"","name":"ผรม. บริษัท กฤษณา-2022 แอนด์เซอวิส จำกัด","idcard":"135565011654","docNo":"FR2500010","detail":"ใช้รถเข็นขนของเข้าทำงาน ทำให้พื้นเป็นรอย","amount":2000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-C-002","cat":"C","date":"2025-03-08","time":"","name":"นาย ประกิต แสงยิ่ง","idcard":"","docNo":"FR2500091","detail":"แอบใช้รถเข็นนอกเวลาที่กำหนด","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-C-003","cat":"C","date":"2025-03-15","time":"","name":"นาย พลากร เผ่าตัน","idcard":"","docNo":"FR2500096","detail":"แอบใช้รถเข็นนอกเวลาที่กำหนด","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-C-004","cat":"C","date":"2025-04-05","time":"","name":"น.ส. ปิยนุช อยู่นาค","idcard":"","docNo":"FR2500124","detail":"แอบใช้รถเข็นนอกเวลาที่กำหนด","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-C-005","cat":"C","date":"2025-06-24","time":"","name":"นาย ทศพล พูลสำราญ","idcard":"1102003595420","docNo":"FR2500214","detail":"แอบส่งของผ่านประตู Auto door ตรงร้าน pet club","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2025-C-006","cat":"C","date":"2025-11-12","time":"","name":"บ.ไพลิน เจริญสินโอฬารฟู๊ดส์ จำกัด (ร้านแมนดาริน)","idcard":"","docNo":"FR2500365","detail":"แอบใช้รถเข็นของนอกเหนือเวลาที่กำหนด","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-001","cat":"A","date":"2026-01-16","time":"","name":"นาย ศรายุทธ แสงมณี","idcard":"","docNo":"FR2600023","detail":"ทำบัตรส่งของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-002","cat":"A","date":"2026-01-18","time":"","name":"นาย ธัญพิสิษฐ์ โพธิ์กลอง","idcard":"","docNo":"FR2600025","detail":"ทำบัตรส่งของสูญหาย","amount":200,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-003","cat":"A","date":"2026-01-18","time":"","name":"นาย สิทธิเดช เปี่ยมสุภัคพงศ์","idcard":"","docNo":"FR2600027","detail":"ทำบัตรผู้มาติดต่อของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-004","cat":"A","date":"2026-02-14","time":"","name":"นาย ภูวดล แข็งธัญกิจ","idcard":"","docNo":"FR2600063","detail":"ทำบัตรผู้รับเหมาของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-005","cat":"A","date":"2026-02-20","time":"","name":"น.ส. วันวิสาข์ กิ่งไพร","idcard":"1620400199087","docNo":"FR2600071","detail":"ทำบัตรผู้รับเหมาของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-006","cat":"A","date":"2026-02-24","time":"","name":"นาย กรวิชญ์ มหาโยธี","idcard":"","docNo":"FR2600078","detail":"ทำบัตรผู้มาติดต่อของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-007","cat":"A","date":"2026-02-27","time":"","name":"นาย สิทธิศักด์ โสสุทธิ์","idcard":"","docNo":"FR2600080","detail":"ทำบัตรผู้รับเหมาของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-008","cat":"A","date":"2026-02-27","time":"","name":"น.ส. อนุชฎา ภาษี","idcard":"","docNo":"FR2600081","detail":"ทำบัตรผู้รับเหมาของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-009","cat":"A","date":"2026-03-31","time":"","name":"นาย จำปี พลมาก","idcard":"1341100026938","docNo":"FR2600125","detail":"ทำบัตรผู้รับเหมาของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-010","cat":"A","date":"2026-04-08","time":"","name":"นาย พรพจน์ เกษศิริ","idcard":"","docNo":"FR2600133","detail":"ทำบัตรผู้รับเหมาของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-011","cat":"A","date":"2026-05-09","time":"","name":"นาย อดุลย์ ชุนโทนิล","idcard":"","docNo":"FR2600169","detail":"ทำบัตรผู้รับเหมาของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-012","cat":"A","date":"2026-05-30","time":"","name":"นาย ธีรศักดิ์ บุญวัง","idcard":"","docNo":"FR2600191","detail":"ทำบัตรผู้รับเหมาของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-013","cat":"A","date":"2026-08-07","time":"","name":"นาย วิชิตชัย สรวัตร","idcard":"1479900826595","docNo":"FR2600284","detail":"ทำบัตรผู้รับเหมาของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-014","cat":"A","date":"2026-08-11","time":"","name":"นาย อุดร จูมไม้เมือง","idcard":"","docNo":"FR2600290","detail":"ทำบัตรผู้รับเหมาของสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-015","cat":"A","date":"2026-09-21","time":"","name":"นาย พิเชษฐ์ วิเชียรพันธุ์","idcard":"1101400202628","docNo":"FR2600334","detail":"ปรับบัตรส่งของสูญหาย","amount":200,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-016","cat":"A","date":"2026-10-01","time":"","name":"นาย ปฎิภาณ สิงห์สวัสดิ์","idcard":"1102003788791","docNo":"FR2600341","detail":"ปรับบัตรผู้มาติดต่อสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-A-017","cat":"A","date":"2026-10-06","time":"","name":"นาย ปัณณ์วณัช อุตแสง","idcard":"1450900143015","docNo":"FR260045","detail":"ปรับบัตรผู้รับเหมาสูญหาย","amount":200,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-001","cat":"B","date":"2026-01-16","time":"","name":"ผรม.เอเคอร์ไลท์","idcard":"","docNo":"FR2600024","detail":"ไม่สวมใส่อุปกรณ์ Safety","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-002","cat":"B","date":"2026-01-26","time":"","name":"ผรม. บ.เอ็นเนอร์เทีย อินเตอร์เนชั่น จก.","idcard":"","docNo":"FR2600040","detail":"ไม่สวมใส่อุปกรณ์ Safety และไม่ถังดับเพลิงขณะทำงาน Hot Work","amount":3000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-003","cat":"B","date":"2026-03-16","time":"","name":"นาย วรสันต์ ปาณวงศ์","idcard":"","docNo":"FR2600104","detail":"ไม่มีอุปกรณ์ Safety ขณะทำงานที่สูง","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-004","cat":"B","date":"2026-03-23","time":"","name":"นาย วิชิต จู่จุ้ยเอี่ยม","idcard":"","docNo":"FR2600114","detail":"ไม่มีอุปกรณ์ Safety ขณะทำงานที่สูง","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-005","cat":"B","date":"2026-03-31","time":"","name":"ผรม. บ.ฮาวดีไซด์ แล็บ จำกัด","idcard":"","docNo":"FR2600124","detail":"แอบใช้ปลั๊กเปลือยในพื้นที่","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-006","cat":"B","date":"2026-05-11","time":"","name":"ผรม. บ.สตาร์ เกท ดีไซด์ แอนด์ แอนดี ดิเวลลอปเม้นท์","idcard":"","docNo":"FR2600171","detail":"ไม่มีอุปกรณ์ Safety ขณะทำงานที่สูง","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-007","cat":"B","date":"2026-05-18","time":"","name":"ผรม. บ.RB-1331 เอ็นจิเนียริ่ง จำกัด","idcard":"","docNo":"FR2600179","detail":"ไม่มีอุปกรณ์ Safety ขณะทำงานที่สูง","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-008","cat":"B","date":"2026-05-20","time":"","name":"บ.มีเส้น สถาปัตย์และมัณฑนศิลป์","idcard":"","docNo":"FR2600180","detail":"รื้อผนังเบาะโดยไม่ได้รับอนุญาต","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-009","cat":"B","date":"2026-05-31","time":"","name":"ผรม. ร้าน Konvy","idcard":"","docNo":"FR2600195","detail":"ไม่มีอุปกรณ์ Safety ขณะทำงานที่สูง","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-010","cat":"B","date":"2026-06-03","time":"","name":"ผรม.","idcard":"","docNo":"FR2600199","detail":"ทำพื้นที่ส่วนกลางสกปรก","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-011","cat":"B","date":"2026-06-08","time":"","name":"ผรม.นิวลุคดีไซด์","idcard":"","docNo":"FR2600204","detail":"ทำงานตัดเชื่อมเจียร ทาสีทินเนอร์ ในเวลาเดียวกัน","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-012","cat":"B","date":"2026-06-20","time":"","name":"พนักงาน เชสเตอร์กิล","idcard":"","docNo":"FR2600215","detail":"ลากถังขยะไปทิ้ง ทำพื้นสกปรก","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-013","cat":"B","date":"2026-06-29","time":"","name":"พนักงาน Top","idcard":"","docNo":"FR2600227","detail":"เข็นรถเข็น Top เข้าประตู Auto door โดยไม่ได้รับอนุญาต","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-014","cat":"B","date":"2026-06-30","time":"","name":"ร้าน Meekhwamrak ชั้น B","idcard":"","docNo":"FR2600230","detail":"แอบขนของผ่านประตู Auto door ออกก่อนเวลาที่กำหนด","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-015","cat":"B","date":"2026-07-04","time":"","name":"ผรม. ร้าน Ootoya","idcard":"","docNo":"FR2600233","detail":"ใช้ปลั๊กเปลือย","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-016","cat":"B","date":"2026-07-06","time":"","name":"บ.แบล็อค สวอนอินฟินิก จำกัด","idcard":"","docNo":"FR2600238","detail":"รื้อถอนร้านค้า ทำให้มีกระเบื้องแตก 1 แผ่น","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-017","cat":"B","date":"2026-07-28","time":"","name":"พนักงานร้าน เต้าฮวยดาหลา","idcard":"","docNo":"FR2600272","detail":"แอบใช้รถเข็นนอกเหนือเวลาที่กำหนด","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-018","cat":"B","date":"2026-08-01","time":"","name":"พนักงานร้าน ซูกิชิ ชั้น 4","idcard":"","docNo":"FR2600277","detail":"ใช้บัตรแทนกันแอบอ้างเข้าพื้นที่ก่อนศูนย์เปิด","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-019","cat":"B","date":"2026-08-04","time":"","name":"ผรม. บ.เอเคอร์ไลท์","idcard":"","docNo":"FR2600280","detail":"ไม่มีอุปกรณ์ Safety ขณะทำงานที่สูง","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-020","cat":"B","date":"2026-08-10","time":"","name":"ร้าน Eat am are ชั้น 2","idcard":"","docNo":"FR2600289","detail":"แอบใช้รถเข็นนอกเหนือเวลาที่กำหนด","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-021","cat":"B","date":"2026-08-24","time":"","name":"ผรม. บ.KMKN เอ็นจิเนียริ่ง","idcard":"","docNo":"FR2600299","detail":"ไม่มีถังดับเพลิงขณะทำงาน Hot Work","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-022","cat":"B","date":"2026-08-28","time":"","name":"ผรม.","idcard":"","docNo":"FR2600303","detail":"แอบใช้ปลั๊กพื้นที่ส่วนกลาง โดยม่ได้รับอนุญาต","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-023","cat":"B","date":"2026-09-14","time":"","name":"ผรม.","idcard":"","docNo":"FR2600319","detail":"ผรม.ไม่สวมอุปกรณ์ Safety ในพื้นที่ขณะทำงาน","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-B-024","cat":"B","date":"2026-10-06","time":"","name":"นาย เสรี ศรีวรรณศิริ","idcard":"3102300436802","docNo":"FR2600346","detail":"ผรม.ไม่สวมอุปกรณ์ Safety ในพื้นที่ขณะทำงาน","amount":1000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-C-001","cat":"C","date":"2026-01-10","time":"","name":"นาย นฤสรณ์ ภามาเนตร (พนักงานร้าน Yayoi)","idcard":"679900320177","docNo":"FR2600014","detail":"สูบบุหรี่ในพื้นที่","amount":10000,"pay":"โอน","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-C-002","cat":"C","date":"2026-03-12","time":"","name":"พนักงาน ร้านก๋วยเตี๋ยวเรือพระนคร","idcard":"","docNo":"FR2600097","detail":"ใช้รถเข็นนอกเหนือเวลาที่กำหนด","amount":1000,"pay":"เงินสด","note":"","fileUrl":"","fileName":""},{"id":"SEED-2026-C-003","cat":"C","date":"2026-03-30","time":"","name":"ผรม. บ.เค เทคนิคเชี่ยน แอน เซอวิส","idcard":"","docNo":"FR2600122","detail":"ทำพื้นที่สกปรกและไม่สวมอุปกรณ์ Safety","amount":3000,"pay":"โอน","note":"","fileUrl":"","fileName":""}];
 
 /* ============ 2) PURE — ฟังก์ชันที่ไม่แตะ DOM (ทดสอบด้วย node ได้) ============ */
 /*==PURE_START==*/
+/* ชั้น: แปลงค่าที่พิมพ์/อ่านจากชีตหลายแบบให้เป็นรหัสเดียวกัน — "ชั้น 1", "ชั้น.B", "B1", "ใต้ดิน", "Rooftop" ฯลฯ
+   ค่าที่ไม่รู้จักคงไว้ตามเดิม (ไม่เดา) เพื่อให้ยังเห็นในตาราง/รายงาน */
+function normFloor(v) {
+  let t = String(v == null ? '' : v).trim(); if (!t || /^[-–—]$/.test(t)) return '';
+  if (/ดาดฟ้า|roof/i.test(t)) return 'ดาดฟ้า';
+  if (/รอบ\s*อาคาร|รอบตึก|ภายนอก|outdoor|outside/i.test(t)) return 'รอบอาคาร';
+  const x = t.replace(/^(ชั้น|ช\.|fl(oor)?)\s*\.?\s*/i, '').trim();   // ตัดคำนำหน้าเพื่อเทียบเท่านั้น
+  if (/^(b\d?|บี|ใต้ดิน|basement)$/i.test(x)) return 'B';
+  const n = /^0*([1-6])(\.0+)?$/.exec(x); if (n) return n[1];
+  return t;                                                                  // ไม่รู้จัก (เช่น "ชั้นลอย") → คงค่าเดิมทั้งคำ
+}
+const floorLabel = f => !f ? '' : (/^[B1-6]$/.test(f) ? 'ชั้น ' + f : f);
+const floorIdx = f => { const i = FLOORS.indexOf(f); return i < 0 ? (f ? 98 : 99) : i; };   // เรียงตามอาคาร B → 6 → ดาดฟ้า → รอบอาคาร
 const TH_MONTHS = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const TH_MONTHS_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
 const TH_DAYS = ['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสบดี','ศุกร์','เสาร์'];
@@ -1237,7 +1289,7 @@ function auditData(records) {
   return out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'err' ? -1 : 1) || (a.date < b.date ? -1 : 1));
 }
 /* ลายเซ็นข้อมูลของรายการ (ใช้ตรวจว่าค่าที่แก้ไขขึ้นชีตจริงแล้ว) */
-const recSig = r => [r.cat, r.date, r.time || '', String(r.docNo).toUpperCase(), r.name, r.idcard, r.detail, Number(r.amount) || 0, r.pay, r.note]
+const recSig = r => [r.cat, r.date, r.time || '', String(r.docNo).toUpperCase(), r.name, r.idcard, r.detail, Number(r.amount) || 0, r.pay, r.note, normFloor(r.floor)]
   .map(v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim()).join('␟');
 
 /* รวมยอดตามหมวด/ช่องทางชำระ ในช่วงเวลา */
@@ -1312,7 +1364,7 @@ function validateRecord(rec, allRecords, todayIso) {
 }
 /* ปรับรูปแบบข้อมูลที่ได้จากชีต/ไฟล์ให้เป็นมาตรฐานเดียวกัน (กัน null, ตัวเลขเป็น string, วันที่ พ.ศ./ค.ศ.) */
 function normalizeRecord(o) {
-  const r = Object.assign({ id: '', cat: 'A', date: '', time: '', name: '', idcard: '', docNo: '', detail: '', amount: 0, pay: 'เงินสด', note: '', fileUrl: '', fileName: '' }, o || {});
+  const r = Object.assign({ id: '', cat: 'A', date: '', time: '', name: '', idcard: '', docNo: '', detail: '', amount: 0, pay: 'เงินสด', note: '', floor: '', fileUrl: '', fileName: '' }, o || {});
   let d = String(r.date || '').trim();
   const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(d);
   if (m) d = toCE(+m[1]) + '-' + pad2(+m[2]) + '-' + pad2(+m[3]);
@@ -1322,7 +1374,7 @@ function normalizeRecord(o) {
   r.docNo = String(r.docNo || '').trim().toUpperCase();
   ['name', 'idcard', 'detail', 'note', 'time', 'fileUrl', 'fileName', 'pay'].forEach(k => r[k] = r[k] == null ? '' : String(r[k]).trim());
   r.name = r.name.replace(/\s+/g, ' '); r.detail = r.detail.replace(/\s+/g, ' ');   // ให้ตรงกับที่ Code.gs อ่านกลับ
-  r.idcard = fixIdCard(r.idcard); r.pay = normPay(r.pay);
+  r.idcard = fixIdCard(r.idcard); r.pay = normPay(r.pay); r.floor = normFloor(r.floor);
   return r;
 }
 /*==PURE_END==*/
@@ -1335,7 +1387,7 @@ const store = {
 };
 const todayIso = () => isoOf(new Date());
 const nowHM = () => { const d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); };
-const newUi = () => ({ year: 'all', month: 'all', pay: 'all', q: '', sortKey: 'date', sortDir: 'desc', page: 1, size: 10 });
+const newUi = () => ({ year: 'all', month: 'all', pay: 'all', floor: 'all', q: '', sortKey: 'date', sortDir: 'desc', page: 1, size: 10 });
 
 const S = {
   records: [],
@@ -1432,7 +1484,7 @@ function metaText(m) {
 }
 
 /* อ่านข้อมูลด้วย JSONP (Apps Script ไม่เปิด CORS ให้ fetch อ่าน response) */
-function jsonp(params) {
+function jsonp(params, timeoutMs) {
   return new Promise((resolve, reject) => {
     const cb = '__sbk_' + Date.now() + '_' + Math.floor(Math.random() * 1e5);
     let u; try { u = new URL(gasUrl()); } catch (e) { return reject(new Error('Web App URL ไม่ถูกต้อง')); }
@@ -1440,7 +1492,7 @@ function jsonp(params) {
     u.searchParams.set('key', S.cfg.accessKey || ''); u.searchParams.set('callback', cb);
     const s = document.createElement('script');
     const clean = () => { clearTimeout(t); delete window[cb]; s.remove(); };
-    const t = setTimeout(() => { clean(); reject(new Error('หมดเวลารอการตอบกลับ (ตรวจสอบอินเทอร์เน็ตและการ Deploy)')); }, CONFIG.JSONP_TIMEOUT_MS);
+    const t = setTimeout(() => { clean(); reject(new Error('หมดเวลารอการตอบกลับ (ตรวจสอบอินเทอร์เน็ตและการ Deploy)')); }, timeoutMs || CONFIG.JSONP_TIMEOUT_MS);
     window[cb] = d => { clean(); resolve(d); };
     s.onerror = () => { clean(); reject(new Error('เรียก Web App ไม่สำเร็จ — ตรวจสอบ URL และสิทธิ์ "Anyone"')); };
     s.src = u.toString(); document.head.appendChild(s);
@@ -1453,28 +1505,51 @@ async function gasPost(payload) {
   await fetch(gasUrl(), { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
   return payload.rid;
 }
-/* ถามใบตอบรับผลบันทึกจาก Code_Fines_v3 → {found:true, ok, error} | {legacy:true} (สคริปต์รุ่นเก่าไม่มี action นี้) | {unknown:true} */
+/* ถามใบตอบรับผลบันทึก → {found:true, ok, error, rec} | {legacy:true} (สคริปต์ v2) | {unknown:true}
+   v6: ส่ง wait=20 ให้เซิร์ฟเวอร์รอแทน → ตอบกลับทันทีที่บันทึกเสร็จ (ไม่ต้องถามซ้ำหลายรอบ)
+   v3–v5: ไม่รู้จัก wait จะตอบ found:false ทันที → ถามซ้ำแบบเว้นระยะเหมือนเดิม */
 async function waitReceipt(rid) {
-  for (let i = 0; i < CONFIG.RECEIPT_TRIES; i++) {
-    await sleep(i === 0 ? 900 : Math.min(1000 + i * 400, 4000));
-    let d; try { d = await jsonp({ action: 'result', rid }); } catch (e) { continue; }   // เน็ตสะดุดชั่วคราว → ถามใหม่
+  const t0 = Date.now();
+  for (let i = 0; i < CONFIG.RECEIPT_TRIES && Date.now() - t0 < 70000; i++) {
+    const ts = Date.now();
+    let d; try { d = await jsonp({ action: 'result', rid, wait: 20 }, 30000); } catch (e) { await sleep(1200); continue; }   // เน็ตสะดุด → ถามใหม่
     if (d && d.found) return d;
     if (d && d.ok === false) return { legacy: true };                                     // v2: "ไม่รู้จัก action"
+    if (Date.now() - ts < 3000) await sleep(Math.min(700 + i * 400, 3000));              // เซิร์ฟเวอร์รุ่นเก่าตอบทันที → เว้นระยะก่อนถามใหม่
   }
   return { unknown: true };
 }
 
-/* โหลดข้อมูลล่าสุด — loadSeq กันกรณีกดโหลดซ้อนกันแล้วผลที่มาช้ากว่า (ข้อมูลเก่ากว่า) ทับผลใหม่ */
+/* ---- ลายนิ้วมือข้อมูล (stamp) ----
+   ใช้ได้เฉพาะเมื่อข้อมูลในเครื่อง "เท่ากับ" ข้อมูลบนเซิร์ฟเวอร์ ณ stamp นั้น
+   → แก้ข้อมูลในเครื่องเมื่อไหร่ ล้าง stamp ทันที (การโหลดครั้งถัดไปจะดึงข้อมูลเต็มจากแคชเซิร์ฟเวอร์ ซึ่งเร็วอยู่แล้ว) */
+function getStamp() {
+  try { const o = JSON.parse(store.get(CONFIG.STAMP_KEY) || 'null'); return o && o.url === gasUrl() ? o : null; } catch (e) { return null; }
+}
+function setStamp(stamp, meta) { S.sync.stamp = stamp || ''; store.set(CONFIG.STAMP_KEY, JSON.stringify(stamp ? { url: gasUrl(), stamp, meta: meta || null } : null)); }
+const dropStamp = () => setStamp('');
+
+/* โหลดข้อมูลล่าสุด
+   opts.force  = อ่านสดจากชีตทุกไฟล์ (ปุ่มโหลดใหม่)   opts.silent = ไม่แสดง toast เมื่อผิดพลาด   opts.auto = ซิงก์เบื้องหลัง (ไม่กะพริบสถานะ)
+   loadSeq กันผลที่มาช้ากว่า (ข้อมูลเก่ากว่า) ทับผลใหม่ */
 let loadSeq = 0;
 async function loadAll(opts) {
   opts = opts || {};
   if (!isCloud()) { loadLocal(); setSync('local'); S.emptyCloud = false; refreshAll(); return true; }
-  const my = ++loadSeq;
-  setSync('syncing');
+  const my = ++loadSeq; S.loading = true;
+  if (!opts.auto) setSync('syncing');
+  const t0 = performance.now();
   try {
-    const d = await jsonp({ action: 'getData' });
+    const q = { action: 'getData' };
+    if (opts.force) q.force = '1';
+    else if (S.sync.stamp && !S.pending.size && !S.pendingDel.size) q.since = S.sync.stamp;
+    const d = await jsonp(q, opts.force ? 60000 : CONFIG.JSONP_TIMEOUT_MS + 10000);
     if (my !== loadSeq) return null;                                     // มีการโหลดที่ใหม่กว่าแล้ว — ทิ้งผลนี้
     if (!d || !d.ok) throw new Error((d && d.error) || 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ');
+    const ms = Math.round(performance.now() - t0);
+    if (d.notModified) {                                                 // ไม่มีอะไรเปลี่ยน → ไม่ต้องวาดหน้าจอใหม่
+      markSynced(ms, true); return true;
+    }
     let list = [];
     CAT_KEYS.forEach(c => (d.data[c] || []).forEach(o => { o.cat = c; list.push(normalizeRecord(o)); }));
     /* รายการที่ส่งไปแล้วแต่ชีตยังไม่ตรง: คงฉบับในเครื่องไว้ (กันจอเด้งกลับเป็นค่าเก่าระหว่างรอ)
@@ -1486,26 +1561,40 @@ async function loadAll(opts) {
       if (i >= 0) list[i] = Object.assign(loc, { fileUrl: p.rec.fileUrl || list[i].fileUrl, fileName: p.rec.fileName || list[i].fileName }); else list.push(loc);
     });
     S.pendingDel.forEach(id => { if (list.some(r => r.id === id)) list = list.filter(r => r.id !== id); else S.pendingDel.delete(id); });
-    S.records = list.filter(r => parseIso(r.date));
+    const next = list.filter(r => parseIso(r.date));
+    const changed = dataSig(next) !== dataSig(S.records);
+    S.records = next;
     S.emptyCloud = list.length === 0;
     S.meta = d.meta || null;
-    S.sync.last = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
-    S.sync.lastIso = isoOf(new Date()); S.sync.lastHM = nowHM();
-    setSync('ok', metaText(S.meta)); saveLocal(); refreshAll();
+    saveLocal();
+    setStamp(!S.pending.size && !S.pendingDel.size ? d.stamp : '', S.meta);   // stamp ใช้ได้เมื่อข้อมูลในเครื่องเท่ากับเซิร์ฟเวอร์เท่านั้น
+    markSynced(ms, false);
+    if (changed || !opts.auto) refreshAll();                             // ซิงก์อัตโนมัติ: วาดใหม่เฉพาะเมื่อข้อมูลเปลี่ยนจริง
     return true;
   } catch (e) {
     if (my !== loadSeq) return null;
     const cached = (() => { try { return JSON.parse(store.get(CONFIG.STORE_KEY) || 'null'); } catch (x) { return null; } })();
     if (Array.isArray(cached) && !S.records.length) S.records = cached.map(normalizeRecord);
-    setSync('err', e.message); refreshAll();
-    if (!opts.silent) toast('err', 'โหลดข้อมูลจาก Google Drive ไม่สำเร็จ', e.message + ' — กำลังแสดงข้อมูลที่เก็บไว้ในเครื่อง');
+    setSync('err', e.message); if (!opts.auto) refreshAll();
+    if (!opts.silent && !opts.auto) toast('err', 'โหลดข้อมูลจาก Google Drive ไม่สำเร็จ', e.message + ' — กำลังแสดงข้อมูลที่เก็บไว้ในเครื่อง');
     return false;
-  }
+  } finally { if (my === loadSeq) S.loading = false; }
 }
+/* ลายเซ็นของข้อมูลทั้งชุด (ใช้ตัดสินว่าต้องวาดจอใหม่หรือไม่) */
+const dataSig = arr => arr.map(r => r.id + '␞' + recSig(r) + '␞' + (r.fileUrl || '') + (r._pending ? '*' : '')).sort().join('␝');
+function markSynced(ms, notModified) {
+  S.sync.last = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+  S.sync.lastIso = isoOf(new Date()); S.sync.lastHM = nowHM(); S.sync.lastAt = Date.now(); S.sync.ms = ms;
+  const extra = ' • ' + (notModified ? 'ข้อมูลล่าสุดอยู่แล้ว' : 'ดึงข้อมูลแล้ว') + ' (' + (ms / 1000).toFixed(1) + ' วินาที)' +
+    (S.meta && S.meta.cache && !notModified ? ' • อ่านชีต ' + S.meta.cache.miss + '/' + (S.meta.cache.hit + S.meta.cache.miss) + ' ไฟล์' : '');
+  setSync('ok', metaText(S.meta) + extra);
+}
+/* ซิงก์อยู่เบื้องหลัง — ไม่รอผล (ใช้หลังบันทึกสำเร็จ เพื่อรับข้อมูลจากเครื่องอื่น/ค่าที่เซิร์ฟเวอร์จัดรูปแบบ) */
+const bgSync = () => { setTimeout(() => { if (!S.busy) loadAll({ silent: true, auto: true }); }, 400); };
 
 /* ---- บันทึก/แก้ไข ----
    คืนค่า {ok:true, verified} | {ok:false, error, serverRejected}
-   ลำดับยืนยัน: 1) ใบตอบรับจากเซิร์ฟเวอร์ (v3) → รู้ผลจริงทันที  2) ถ้าเป็นสคริปต์รุ่นเก่า → โหลดซ้ำแล้วเทียบลายเซ็นข้อมูล */
+   ลำดับยืนยัน: 1) ใบตอบรับจากเซิร์ฟเวอร์ (v3+; v6 แนบรายการที่เขียนจริง → อัปเดตจอทันที)  2) สคริปต์รุ่นเก่า → โหลดซ้ำแล้วเทียบลายเซ็นข้อมูล */
 async function persistSave(rec, file) {
   const exists = S.records.findIndex(r => r.id === rec.id);
   if (!isCloud()) {
@@ -1520,7 +1609,7 @@ async function persistSave(rec, file) {
   const prevPending = S.pending.get(rec.id);
   if (file) rec.fileName = file.name;
   S.pending.set(rec.id, { rec: Object.assign({}, rec), sig: recSig(rec), t: Date.now() });
-  rec._pending = true;
+  rec._pending = true; dropStamp();
   if (exists >= 0) S.records[exists] = rec; else S.records.push(rec);
   refreshAll(); setSync('syncing');
   const payload = { action: 'save', record: stripLocal(rec), file: file ? { name: file.name, mime: file.mime, base64: file.base64 } : null };
@@ -1532,10 +1621,19 @@ async function persistSave(rec, file) {
     if (prevPending) S.pending.set(rec.id, prevPending); else S.pending.delete(rec.id);
     const i = S.records.findIndex(r => r.id === rec.id);
     if (i >= 0) { if (prev) S.records[i] = prev; else S.records.splice(i, 1); }
-    setSync('ok', metaText(S.meta)); refreshAll();
+    setSync('ok', metaText(S.meta)); saveLocal(); refreshAll();
     return { ok: false, serverRejected: true, error: rc.error || 'เซิร์ฟเวอร์ไม่รับข้อมูล' };
   }
-  if (rc.found && rc.ok) { S.pending.delete(rec.id); await loadAll({ silent: true }); return { ok: true, verified: true }; }   // เซิร์ฟเวอร์ยืนยันแล้ว → ให้ข้อมูลจากชีตเป็นหลัก
+  if (rc.found && rc.ok) {
+    S.pending.delete(rec.id);
+    if (rc.rec) {                                                   // v6: ใช้รายการตามที่เขียนลงชีตจริง อัปเดตจอทันที แล้วซิงก์เบื้องหลัง
+      const srv = normalizeRecord(Object.assign({}, rc.rec, { fileName: rc.rec.fileName || rec.fileName }));
+      const i = S.records.findIndex(r => r.id === rec.id);
+      if (i >= 0) S.records[i] = srv; else S.records.push(srv);
+      saveLocal(); setSync('ok', metaText(S.meta)); refreshAll(); bgSync();
+    } else await loadAll({ silent: true });                         // v3–v5: โหลดซ้ำเพื่อให้ชีตเป็นหลัก
+    return { ok: true, verified: true };
+  }
   for (let i = 0; i < 3; i++) {                                     // สคริปต์รุ่นเก่า/ไม่ทราบผล → ตรวจซ้ำจากข้อมูลในชีต
     await sleep(i === 0 ? 500 : 2500);
     await loadAll({ silent: true });
@@ -1548,14 +1646,28 @@ const stripLocal = r => { const o = Object.assign({}, r); delete o._pending; if 
 async function persistDelete(id) {
   if (!isCloud()) { S.records = S.records.filter(r => r.id !== id); saveLocal(); refreshAll(); return true; }
   const backup = S.records.slice(), bPend = S.pending.get(id);
-  S.records = S.records.filter(r => r.id !== id); S.pending.delete(id); S.pendingDel.add(id); refreshAll(); setSync('syncing');
+  S.records = S.records.filter(r => r.id !== id); S.pending.delete(id); S.pendingDel.add(id); dropStamp(); refreshAll(); setSync('syncing');
   const undo = msg => { S.records = backup; S.pendingDel.delete(id); if (bPend) S.pending.set(id, bPend); refreshAll(); setSync('err', msg); toast('err', 'ลบรายการไม่สำเร็จ', msg); return false; };
   let rid; try { rid = await gasPost({ action: 'delete', id }); } catch (e) { return undo(e.message); }
   const rc = await waitReceipt(rid);
   if (rc.found && !rc.ok) return undo(rc.error || 'เซิร์ฟเวอร์ไม่รับคำสั่งลบ');
-  if (rc.found && rc.ok) { await loadAll({ silent: true }); return true; }
+  if (rc.found && rc.ok) { S.pendingDel.delete(id); saveLocal(); setSync('ok', metaText(S.meta)); bgSync(); return true; }
   for (let i = 0; i < 3; i++) { await sleep(i === 0 ? 500 : 2500); await loadAll({ silent: true }); if (!S.pendingDel.has(id)) return true; }
   toast('warn', 'ยังยืนยันการลบไม่ได้', 'กดปุ่มโหลดข้อมูลใหม่เพื่อตรวจสอบสถานะในชีตอีกครั้ง'); return true;
+}
+
+/* ---- ซิงก์อัตโนมัติ: ทุก 60 วินาทีเมื่อหน้าจอเปิดอยู่ + กลับมาที่แท็บ + อินเทอร์เน็ตกลับมา ----
+   ข้ามเมื่อกำลังบันทึก/กำลังโหลด/ล็อกหน้าจอ/ออฟไลน์ — ใช้ stamp จึงแทบไม่มีภาระเมื่อข้อมูลไม่เปลี่ยน */
+function autoSync(reason) {
+  if (!isCloud() || S.busy || S.loading || document.hidden || (typeof locked !== 'undefined' && locked)) return;
+  if (navigator.onLine === false) return;
+  if (reason === 'focus' && S.sync.lastAt && Date.now() - S.sync.lastAt < 15000) return;
+  loadAll({ silent: true, auto: true });
+}
+function startAutoSync() {
+  setInterval(() => autoSync('timer'), CONFIG.SYNC_INTERVAL_MS);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) autoSync('focus'); });
+  window.addEventListener('online', () => autoSync('online'));
 }
 
 /* ---- ไฟล์แนบ: บีบอัดรูปที่ฝั่ง client (≤800px, quality 0.7) ก่อนส่งเข้า Apps Script ---- */
@@ -1606,7 +1718,8 @@ function buildCatPage(c) {
     '<div class="f s6" data-f="detail"><label for="' + c + '-detail">รายละเอียดการปรับ <em>*</em></label><textarea id="' + c + '-detail" rows="2" placeholder="ระบุเหตุที่ปรับ/ความเสียหาย"></textarea><div class="chips">' + chips + '</div><span class="hint"></span></div>' +
     '<div class="f s2" data-f="amount"><label for="' + c + '-amount">จำนวนเงิน (บาท) <em>*</em></label><input type="number" id="' + c + '-amount" min="0" step="1" inputmode="decimal" placeholder="0"><div class="chips">' + presets + '</div><span class="hint"></span></div>' +
     '<div class="f s2" data-f="pay"><label>วิธีชำระเงิน <em>*</em></label><div class="seg pay" id="' + c + '-pay"><button type="button" data-v="เงินสด" class="on">เงินสด</button><button type="button" data-v="โอน">โอน</button></div><span class="hint"></span></div>' +
-    '<div class="f s2" data-f="note"><label for="' + c + '-note">หมายเหตุ</label><input type="text" id="' + c + '-note" autocomplete="off"><span class="hint"></span></div>' +
+    '<div class="f s2" data-f="floor"><label for="' + c + '-floor">ชั้น</label><select id="' + c + '-floor" class="floorsel"><option value="">— เลือกชั้น —</option>' + FLOORS.map(f => '<option value="' + f + '">' + floorLabel(f) + '</option>').join('') + '</select><span class="hint"></span></div>' +
+    '<div class="f s6" data-f="note"><label for="' + c + '-note">หมายเหตุ</label><input type="text" id="' + c + '-note" autocomplete="off"><span class="hint"></span></div>' +
     attach + '</div>' +
     '<div class="actions"><button class="btn" id="' + c + '-save" type="button">' + icon('save') + 'บันทึกรายการ</button><button class="btn ghost" id="' + c + '-reset" type="button">ล้างฟอร์ม</button></div></div>';
   /* หัวหมวดแบบใหม่: ตัวอักษรหมวดใหญ่ + ปุ่มเพิ่มรายการ + สถิติ 4 ช่อง (เติมค่าใน fillCatStats) */
@@ -1622,6 +1735,7 @@ function buildCatPage(c) {
     '<div class="f"><label for="' + c + '-fy">ปี</label><select id="' + c + '-fy"></select></div>' +
     '<div class="f"><label for="' + c + '-fm">เดือน</label><select id="' + c + '-fm"><option value="all">ทุกเดือน</option>' + TH_MONTHS.map((m, i) => '<option value="' + (i + 1) + '">' + m + '</option>').join('') + '</select></div>' +
     '<div class="f"><label for="' + c + '-fp">ชำระเงิน</label><select id="' + c + '-fp"><option value="all">ทั้งหมด</option><option>เงินสด</option><option>โอน</option></select></div>' +
+    '<div class="f"><label for="' + c + '-ffl">ชั้น</label><select id="' + c + '-ffl"><option value="all">ทุกชั้น</option>' + FLOORS.map(f => '<option value="' + f + '">' + floorLabel(f) + '</option>').join('') + '<option value="none">ไม่ระบุชั้น</option></select></div>' +
     '<button class="btn ghost sm" id="' + c + '-fx" type="button">ล้างตัวกรอง</button></div>' +
     '<div class="sumstrip" id="' + c + '-strip"></div><div id="' + c + '-tbl"></div></div>';
 
@@ -1650,7 +1764,8 @@ function buildCatPage(c) {
   $c('fy').addEventListener('change', e => { ui.year = e.target.value; ui.page = 1; drawTable(c); });
   $c('fm').addEventListener('change', e => { ui.month = e.target.value; ui.page = 1; drawTable(c); });
   $c('fp').addEventListener('change', e => { ui.pay = e.target.value; ui.page = 1; drawTable(c); });
-  $c('fx').addEventListener('click', () => { Object.assign(ui, { year: 'all', month: 'all', pay: 'all', q: '', page: 1 }); $c('q').value = ''; $c('fm').value = 'all'; $c('fp').value = 'all'; $c('fy').value = 'all'; drawTable(c); });
+  $c('ffl').addEventListener('change', e => { ui.floor = e.target.value; ui.page = 1; drawTable(c); });
+  $c('fx').addEventListener('click', () => { Object.assign(ui, { year: 'all', month: 'all', pay: 'all', floor: 'all', q: '', page: 1 }); $c('q').value = ''; $c('fm').value = 'all'; $c('fp').value = 'all'; $c('ffl').value = 'all'; $c('fy').value = 'all'; drawTable(c); });
   $c('tbl').addEventListener('click', e => {
     const th = e.target.closest('th[data-sort]'); if (th) { const k = th.dataset.sort; if (ui.sortKey === k) ui.sortDir = ui.sortDir === 'asc' ? 'desc' : 'asc'; else { ui.sortKey = k; ui.sortDir = k === 'amount' || k === 'date' ? 'desc' : 'asc'; } ui.page = 1; return drawTable(c); }
     const pg = e.target.closest('[data-pg]'); if (pg) { ui.page = +pg.dataset.pg; return drawTable(c); }
@@ -1708,8 +1823,8 @@ function resetForm(c) {
   S.editing[c] = null; S.file[c] = null; S.warnAck[c] = '';
   const $c = id => $('#' + c + '-' + id);
   $c('date').value = todayIso(); $c('time').value = nowHM(); $c('docNo').value = ''; $c('name').value = ''; $c('idcard').value = '';
-  $c('detail').value = ''; $c('amount').value = c === 'A' ? CATS.A.defAmount : ''; $c('note').value = ''; setPay(c, 'เงินสด');
-  ['date', 'time', 'docNo', 'name', 'idcard', 'detail', 'amount', 'pay', 'note'].forEach(f => clearErr(c, f));
+  $c('detail').value = ''; $c('amount').value = c === 'A' ? CATS.A.defAmount : ''; $c('note').value = ''; $c('floor').value = ''; setPay(c, 'เงินสด');
+  ['date', 'time', 'docNo', 'name', 'idcard', 'detail', 'amount', 'pay', 'note', 'floor'].forEach(f => clearErr(c, f));
   $c('editbar').innerHTML = ''; $c('ftitle').innerHTML = icon('plus') + 'บันทึกรายการใหม่'; $c('save').innerHTML = icon('save') + 'บันทึกรายการ';
   showFile(c);
 }
@@ -1720,6 +1835,10 @@ function startEdit(id) {
   resetForm(c); S.editing[c] = id;
   $c('date').value = r.date; $c('time').value = r.time || ''; $c('docNo').value = r.docNo; $c('name').value = r.name; $c('idcard').value = r.idcard;
   $c('detail').value = r.detail; $c('amount').value = r.amount; $c('note').value = r.note; setPay(c, r.pay);
+  /* ค่าชั้นที่ไม่อยู่ในรายการ (พิมพ์เองในชีต) → เพิ่มเป็นตัวเลือกชั่วคราว เพื่อไม่ให้ค่าเดิมหายตอนกดบันทึกการแก้ไข */
+  const fs = $c('floor'); $$('option[data-tmp]', fs).forEach(o => o.remove());
+  if (r.floor && !FLOORS.includes(r.floor)) fs.insertAdjacentHTML('beforeend', '<option data-tmp value="' + esc(r.floor) + '">' + esc(r.floor) + '</option>');
+  fs.value = r.floor || '';
   $c('editbar').innerHTML = '<div class="editing">' + icon('edit') + 'กำลังแก้ไขรายการ ' + esc(r.docNo) + '<button type="button" class="btn ghost sm" id="' + c + '-editcancel">ยกเลิกการแก้ไข</button></div>';
   $c('editcancel').addEventListener('click', () => { resetForm(c); closeForm(c); });
   $c('ftitle').innerHTML = icon('edit') + 'แก้ไขรายการ'; $c('save').innerHTML = icon('save') + 'บันทึกการแก้ไข';
@@ -1740,7 +1859,7 @@ async function submitForm(c) {
   const old = currentEditRec(c);
   const rec = normalizeRecord({
     id: old ? old.id : newId(), cat: c, date: $c('date').value, time: $c('time').value, name: $c('name').value, idcard: $c('idcard').value,
-    docNo: $c('docNo').value, detail: $c('detail').value, amount: $c('amount').value, pay: S.form[c].pay, note: $c('note').value,
+    docNo: $c('docNo').value, detail: $c('detail').value, amount: $c('amount').value, pay: S.form[c].pay, note: $c('note').value, floor: $c('floor').value,
     fileUrl: old ? old.fileUrl : '', fileName: old ? old.fileName : ''
   });
   const v = validateRecord(rec, S.records, todayIso());
@@ -1776,7 +1895,7 @@ async function submitForm(c) {
 /* เลื่อนตารางไปยังแถวที่เพิ่งบันทึกและกะพริบให้เห็น */
 function revealRecord(c, id) {
   const r = S.records.find(x => x.id === id); if (!r) return;
-  const ui = S.ui[c]; ui.year = r.date.slice(0, 4); ui.month = 'all'; ui.pay = 'all'; ui.q = ''; $('#' + c + '-q').value = ''; $('#' + c + '-fm').value = 'all'; $('#' + c + '-fp').value = 'all';
+  const ui = S.ui[c]; ui.year = r.date.slice(0, 4); ui.month = 'all'; ui.pay = 'all'; ui.floor = 'all'; ui.q = ''; $('#' + c + '-q').value = ''; $('#' + c + '-fm').value = 'all'; $('#' + c + '-fp').value = 'all'; $('#' + c + '-ffl').value = 'all';
   const list = filteredList(c); const idx = list.findIndex(x => x.id === id); if (idx >= 0) ui.page = Math.floor(idx / ui.size) + 1;
   S.flashId = id; drawTable(c); S.flashId = null;
 }
@@ -1787,12 +1906,14 @@ function filteredList(c) {
     (ui.year === 'all' || r.date.slice(0, 4) === String(ui.year)) &&
     (ui.month === 'all' || +r.date.slice(5, 7) === +ui.month) &&
     (ui.pay === 'all' || r.pay === ui.pay) &&
-    (!q || (r.name + ' ' + r.docNo + ' ' + r.detail + ' ' + r.note + ' ' + r.idcard).toLowerCase().includes(q)));
+    (ui.floor === 'all' || (ui.floor === 'none' ? !r.floor : r.floor === ui.floor)) &&
+    (!q || (r.name + ' ' + r.docNo + ' ' + r.detail + ' ' + r.note + ' ' + r.idcard + ' ' + floorLabel(r.floor)).toLowerCase().includes(q)));
   const k = ui.sortKey, dir = ui.sortDir === 'asc' ? 1 : -1;
   list.sort((a, b) => {
     let x = a[k], y = b[k];
     if (k === 'amount') return (x - y) * dir || cmpRec(b, a);
     if (k === 'date') return (cmpRec(a, b)) * dir;
+    if (k === 'floor') return (floorIdx(x) - floorIdx(y)) * dir || cmpRec(b, a);
     return String(x).localeCompare(String(y), 'th') * dir || cmpRec(b, a);
   });
   return list;
@@ -1810,19 +1931,20 @@ function drawTable(c) {
   const total = list.reduce((s, r) => s + r.amount, 0);
   const pages = Math.max(1, Math.ceil(list.length / ui.size)); if (ui.page > pages) ui.page = pages;
   const slice = list.slice((ui.page - 1) * ui.size, ui.page * ui.size);
-  const filtered = ui.year !== 'all' || ui.month !== 'all' || ui.pay !== 'all' || ui.q.trim();
+  const filtered = ui.year !== 'all' || ui.month !== 'all' || ui.pay !== 'all' || ui.floor !== 'all' || ui.q.trim();
   $('#' + c + '-strip').innerHTML = '<span>' + (filtered ? 'ตามตัวกรอง' : 'ทั้งหมด') + ' <b class="num">' + fmt(list.length) + '</b> รายการ</span><span>ยอดรวม <b class="num">' + baht(total) + '</b></span>' +
     '<span>เงินสด <b class="num">' + baht(list.filter(r => r.pay === 'เงินสด').reduce((s, r) => s + r.amount, 0)) + '</b></span><span>โอน <b class="num">' + baht(list.filter(r => r.pay === 'โอน').reduce((s, r) => s + r.amount, 0)) + '</b></span>';
-  const cols = [['', 'ลำดับ'], ['date', 'วันที่'], ['name', 'ชื่อ-นามสกุล'], ['', 'รหัสบัตรฯ'], ['docNo', 'No. เอกสารปรับ'], ['detail', 'รายละเอียดการปรับ'], ['amount', 'จำนวนเงิน'], ['pay', 'ชำระเงิน'], ['', 'หมายเหตุ'], ['', '']];
+  const cols = [['', 'ลำดับ'], ['date', 'วันที่'], ['name', 'ชื่อ-นามสกุล'], ['', 'รหัสบัตรฯ'], ['docNo', 'No. เอกสารปรับ'], ['floor', 'ชั้น'], ['detail', 'รายละเอียดการปรับ'], ['amount', 'จำนวนเงิน'], ['pay', 'ชำระเงิน'], ['', 'หมายเหตุ'], ['', '']];
   const head = cols.map(([k, t]) => k ? '<th class="sortable' + (ui.sortKey === k ? ' on' : '') + '" data-sort="' + k + '" scope="col">' + t + '<span class="ar">' + (ui.sortKey === k ? (ui.sortDir === 'asc' ? '▲' : '▼') : '↕') + '</span></th>' : '<th scope="col">' + t + '</th>').join('');
   let body;
-  if (!slice.length) body = '<tr><td colspan="10"><div class="empty"><b>' + (all.length ? 'ไม่พบรายการตามตัวกรอง' : 'ยังไม่มีรายการในหมวดนี้') + '</b>' + (all.length ? 'ลองล้างตัวกรองหรือเปลี่ยนคำค้นหา' : 'กดปุ่ม “เพิ่มรายการ” ด้านบนเพื่อบันทึกรายการแรก') + '</div></td></tr>';
+  if (!slice.length) body = '<tr><td colspan="11"><div class="empty"><b>' + (all.length ? 'ไม่พบรายการตามตัวกรอง' : 'ยังไม่มีรายการในหมวดนี้') + '</b>' + (all.length ? 'ลองล้างตัวกรองหรือเปลี่ยนคำค้นหา' : 'กดปุ่ม “เพิ่มรายการ” ด้านบนเพื่อบันทึกรายการแรก') + '</div></td></tr>';
   else body = slice.map(r => '<tr data-id="' + esc(r.id) + '"' + (S.flashId === r.id ? ' class="flash"' : '') + '>' +
     '<td class="c" data-l="ลำดับ">' + (seq.get(r.id) || '-') + '</td>' +
     '<td data-l="วันที่">' + fmtDMY(r.date) + (r.time ? '<span class="sub">' + esc(r.time) + ' น.</span>' : '') + '</td>' +
     '<td data-l="ชื่อ-นามสกุล">' + esc(r.name) + '</td>' +
     '<td data-l="รหัสบัตรฯ">' + esc(S.cfg.showId ? (r.idcard || '-') : maskId(r.idcard)) + '</td>' +
     '<td class="doc" data-l="No. เอกสาร">' + esc(r.docNo) + '</td>' +
+    '<td data-l="ชั้น">' + (r.floor ? '<span class="tag fl">' + esc(floorLabel(r.floor)) + '</span>' : '<span style="color:var(--mute)">-</span>') + '</td>' +
     '<td data-l="รายละเอียด">' + esc(r.detail) + '</td>' +
     '<td class="amt" data-l="จำนวนเงิน">' + fmt(r.amount) + '</td>' +
     '<td data-l="ชำระเงิน"><span class="tag ' + (r.pay === 'เงินสด' ? 'cash' : 'tr') + '">' + esc(r.pay) + '</span></td>' +
@@ -1978,6 +2100,9 @@ function renderBanners() {
   const b = $('#banners'); let h = '';
   if (isCloud() && S.sync.status === 'err') h += '<div class="banner err"><div class="grow"><b>เชื่อมต่อ Google Drive ไม่สำเร็จ</b><br>' + esc(S.sync.msg) + ' — ขณะนี้แสดงข้อมูลที่เก็บไว้ในเครื่อง</div><button class="btn dark sm" id="bnRetry" type="button">' + icon('refresh') + 'ลองใหม่</button><button class="btn ghost sm" id="bnSet" type="button">ตรวจสอบการตั้งค่า</button></div>';
   if (isCloud() && S.sync.status === 'ok' && S.emptyCloud) h += '<div class="banner"><div class="grow"><b>ยังไม่พบข้อมูลในโฟลเดอร์ Drive</b><br>ตรวจสอบว่าชื่อไฟล์มีปี (เช่น ... ปี. 2026) และชื่อชีตขึ้นต้นว่า "หมวดA / หมวดB / หมวดC" แล้วกดปุ่มโหลดข้อมูลใหม่</div><button class="btn dark sm" id="bnRetry" type="button">' + icon('refresh') + 'โหลดใหม่</button></div>';
+  /* v7: ช่อง "ชั้น" ต้องใช้ Code_Fines_v4 ขึ้นไป — สคริปต์รุ่นเก่าจะไม่เขียนคอลัมน์ชั้นลงชีต (ค่าที่เลือกจะหาย) */
+  if (isCloud() && S.sync.status === 'ok' && S.meta && apiVerNum(S.meta.version) < CONFIG.API_VER_MIN)
+    h += '<div class="banner err"><div class="grow"><b>สคริปต์บน Google Apps Script ยังเป็นรุ่น ' + esc(S.meta.version || 'เก่า') + '</b><br>ข้อมูล "ชั้น" จะยังไม่ถูกบันทึกลงชีต — กรุณาวางโค้ด Code_Fines_v6.gs แล้ว Deploy → Manage deployments → New version (URL เดิมใช้ต่อได้)</div></div>';
   if (isCloud() && S.sync.status === 'ok' && S.meta && S.meta.warnings && S.meta.warnings.length)
     h += '<div class="banner err"><div class="grow"><b>ตรวจพบความเสี่ยงยอดซ้ำในโฟลเดอร์ข้อมูล</b><br>' + S.meta.warnings.map(esc).join('<br>') + '</div></div>';
   if (isCloud() && S.sync.status === 'ok' && S.meta && ((S.meta.skipped && S.meta.skipped.length) || (S.meta.ignored && S.meta.ignored.length))) {
@@ -1988,7 +2113,7 @@ function renderBanners() {
   if (!isCloud() && !S.cfg.hideLocalTip) h += '<div class="banner info"><div class="grow"><b>กำลังใช้งานโหมดในเครื่อง</b> — ข้อมูลเก็บในเบราว์เซอร์นี้เท่านั้น หากต้องการให้หลายเครื่องใช้ข้อมูลร่วมกันและแนบไฟล์ขึ้น Google Drive ให้ตั้งค่า Web App URL</div><button class="btn dark sm" id="bnSet" type="button">' + icon('gear') + 'ตั้งค่าเชื่อมต่อ</button><button class="btn ghost sm" id="bnHide" type="button">ซ่อน</button></div>';
   b.innerHTML = h;
   const on = (id, fn) => { const e = $('#' + id); if (e) e.addEventListener('click', fn); };
-  on('bnRetry', () => loadAll()); on('bnSet', () => openSettings());
+  on('bnRetry', () => loadAll({ force: true })); on('bnSet', () => openSettings());
   on('bnHideMeta', () => { if (S.meta) { S.meta.skipped = []; S.meta.ignored = []; } renderBanners(); });
   on('bnHide', () => { S.cfg.hideLocalTip = true; saveCfg(); renderBanners(); });
 }
@@ -2023,18 +2148,18 @@ function logoSvg(sz) {
     '<path d="M24 21v22" stroke="#cfd3ee" stroke-width="1.5" stroke-dasharray="2.4 2.4"/>' +
     '<path d="M32 26v13.400M32 26h5a3.200 3.200 0 0 1 0 6.400H32m0 0h5.600a3.500 3.500 0 0 1 0 7H32M34.800 23.400v2.600m0 13.400V42" transform="translate(-1 0)" fill="none" stroke="#1b2240" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
-const COLW = [40, 82, 205, 112, 92, 285, 82, 64, 93];
+const COLW = [40, 82, 190, 112, 92, 62, 250, 80, 62, 85];   // v7: เพิ่มคอลัมน์ "ชั้น" (รวมยังเท่าความกว้างหน้า 1,055px)
 
 /* แหล่งข้อมูลและเวลาข้อมูล (ระบุในท้ายรายงานทุกหน้า เพื่อให้ผู้อ่านรู้ว่าตัวเลข ณ เวลาใด) */
 function dataAsOf() {
   if (!isCloud()) return 'ข้อมูลในเครื่อง (ยังไม่เชื่อมต่อ Google Drive)';
-  if (S.sync.lastIso) return 'ข้อมูลจาก Google Drive ณ ' + fmtThaiDate(S.sync.lastIso) + ' ' + S.sync.lastHM + ' น.';
+  if (S.sync.lastIso) return 'ข้อมูล Google Drive ณ ' + fmtThaiShort(S.sync.lastIso) + ' ' + S.sync.lastHM + ' น.';   // แบบสั้น กันท้ายกระดาษขึ้น 2 บรรทัด
   return 'ข้อมูลจาก Google Drive (ยังซิงก์ไม่สำเร็จ — แสดงข้อมูลที่เก็บไว้ในเครื่อง)';
 }
 function newPage(stage, o) {
   const el = document.createElement('div'); el.className = 'a4 ' + (o.cls || '');
   const now = new Date();
-  const pdpa = S.cfg.showId ? ' • มีข้อมูลส่วนบุคคล ใช้ภายในเท่านั้น' : '';
+  const pdpa = S.cfg.showId ? ' • ข้อมูลส่วนบุคคล ใช้ภายใน' : '';
   el.innerHTML = '<div class="rh">' + logoSvg(58) + '<div><h1>' + esc(o.title) + '</h1><p>' + esc(o.sub || 'แผนกรักษาความปลอดภัย ศูนย์การค้า Seacon Bangkae') + '</p></div><div class="yr"' + (o.yrSmall ? ' style="font-size:26px;line-height:1.15"' : '') + '><small>' + esc(o.yrLbl || 'ปี พ.ศ.') + '</small>' + esc(o.year) + '</div></div>' +
     '<div class="rb"></div><div class="rf"><span>ระบบ SBK Fines ' + CONFIG.APP_VER + ' • ' + esc(dataAsOf()) + ' • พิมพ์ ' + fmtThaiShort(isoOf(now)) + ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ' น.</span><span>' + esc((o.foot || '') + pdpa) + '</span><span class="pn"></span></div>';
   stage.appendChild(el); return el;
@@ -2085,8 +2210,9 @@ function changeText(now, prev) {
 const pctTxt = (v, t) => t ? (v * 100 / t).toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '0.0';
 const deltaChip = (now, prev) => { const p = pctChange(now, prev); return p === null ? '' : '<em class="dl">' + (Math.abs(p) < 0.05 ? '±0%' : (p > 0 ? '▲ ' : '▼ ') + Math.abs(p).toFixed(1) + '%') + '</em>'; };
 
-function summaryPage(stage, rep) {
-  const year = rep.year; const pg = newPage(stage, { cls: 'sum', title: 'รายงานสรุปยอดปรับและชดใช้ค่าเสียหาย', year: rep.yrTxt, yrLbl: rep.yrLbl, yrSmall: rep.yrSmall, foot: 'สรุปภาพรวมทุกหมวด • ' + rep.label });
+function summaryPage(stage, rep, skipped) {
+  skipped = skipped || [];
+  const year = rep.year; const pg = newPage(stage, { cls: 'sum', title: 'รายงานสรุปยอดปรับและชดใช้ค่าเสียหาย', year: rep.yrTxt, yrLbl: rep.yrLbl, yrSmall: rep.yrSmall, foot: 'สรุปภาพรวมทุกหมวด • ' + rep.label + (skipped.length && skipped.length < 3 ? ' • หมวด ' + skipped.join(', ') + ' ไม่มีรายการ' : '') });
   const ry = S.records.filter(r => inRange(r.date, rep.range)); const sm = summarize(ry, null);
   const cmp = compareRange(rep.period, rep.ref, todayIso()); const pr = cmp && cmp.range; const ps = summarize(S.records, pr);
   const prevLbl = cmp ? cmp.label : '';
@@ -2136,24 +2262,24 @@ function catPages(stage, c, rep) {
   const C = CATS[c]; const all = catRecords(c);
   const recs = all.filter(r => inRange(r.date, rep.range)).sort(cmpRec); const total = recs.reduce((s, r) => s + r.amount, 0);
   const sumOf = p => recs.filter(r => r.pay === p).reduce((s, r) => s + r.amount, 0), cntOf = p => recs.filter(r => r.pay === p).length;
-  const head = '<colgroup>' + COLW.map(w => '<col style="width:' + w + 'px">').join('') + '</colgroup><thead><tr><th class="c">ลำดับ</th><th>วันที่</th><th>ชื่อ-นามสกุล</th><th>รหัสบัตรประชาชน</th><th>No. เอกสารปรับ</th><th>รายละเอียดการปรับ</th><th class="r">จำนวนเงิน</th><th>วิธีชำระเงิน</th><th>หมายเหตุ</th></tr></thead>';
+  const head = '<colgroup>' + COLW.map(w => '<col style="width:' + w + 'px">').join('') + '</colgroup><thead><tr><th class="c">ลำดับ</th><th>วันที่</th><th>ชื่อ-นามสกุล</th><th>รหัสบัตรประชาชน</th><th>No. เอกสารปรับ</th><th class="c">ชั้น</th><th>รายละเอียดการปรับ</th><th class="r">จำนวนเงิน</th><th>วิธีชำระเงิน</th><th>หมายเหตุ</th></tr></thead>';
   const pages = [];
   const mk = () => { const pg = newPage(stage, { cls: 'c' + c, title: C.title, year: rep.yrTxt, yrLbl: rep.yrLbl, yrSmall: rep.yrSmall, foot: C.full + ' • ' + rep.label }); $('.rb', pg).innerHTML = '<table style="table-layout:fixed">' + head + '<tbody></tbody></table>'; pages.push(pg); return pg; };
   let pg = mk(), tb = $('tbody', pg);
   const add = html => { tb.insertAdjacentHTML('beforeend', html); const b = $('.rb', pg); if (b.scrollHeight > b.clientHeight + 1 && tb.children.length > 1) { tb.lastElementChild.remove(); pg = mk(); tb = $('tbody', pg); tb.insertAdjacentHTML('beforeend', html); } };
-  if (!recs.length) add('<tr><td colspan="9" class="c" style="padding:18px;color:#7a82a6">ไม่มีรายการใน' + esc(rep.label) + '</td></tr>');
+  if (!recs.length) add('<tr><td colspan="10" class="c" style="padding:18px;color:#7a82a6">ไม่มีรายการใน' + esc(rep.label) + '</td></tr>');
   /* ลำดับในรายงานเริ่ม 1 ทุกช่วงเวลา (รายงานรายเดือน/สัปดาห์ไม่ขึ้นต้นด้วยเลขลำดับกลางปี) — รายงานรายปีจะตรงกับลำดับในชีต */
-  recs.forEach((r, i) => add('<tr><td class="c">' + (i + 1) + '</td><td>' + fmtDMY(r.date) + '</td><td>' + esc(r.name) + '</td><td>' + esc(S.cfg.showId ? (r.idcard || '-') : maskId(r.idcard)) + '</td><td>' + esc(r.docNo) + '</td><td>' + esc(r.detail) + '</td><td class="r">' + fmt(r.amount) + '</td><td>' + esc(r.pay) + '</td><td>' + esc(r.note) + '</td></tr>'));
+  recs.forEach((r, i) => add('<tr><td class="c">' + (i + 1) + '</td><td>' + fmtDMY(r.date) + '</td><td>' + esc(r.name) + '</td><td>' + esc(S.cfg.showId ? (r.idcard || '-') : maskId(r.idcard)) + '</td><td>' + esc(r.docNo) + '</td><td class="c">' + (r.floor ? esc(floorLabel(r.floor)) : '-') + '</td><td>' + esc(r.detail) + '</td><td class="r">' + fmt(r.amount) + '</td><td>' + esc(r.pay) + '</td><td>' + esc(r.note) + '</td></tr>'));
   /* แถวสรุปท้ายตาราง (เงินสด/โอน/ยอดรวม) ต้องอยู่หน้าเดียวกัน และไม่ปล่อยให้อยู่หน้าใหม่ลำพัง — ยกแถวข้อมูลสุดท้ายไปด้วย 1 แถว */
   const foot = [];
   const over = () => { const b = $('.rb', pg); return b.scrollHeight > b.clientHeight + 1; };
   if (recs.length) {
-    foot.push('<tr class="sub"><td colspan="6" class="r">รับชำระด้วยเงินสด ' + fmt(cntOf('เงินสด')) + ' รายการ</td><td class="r">' + fmt(sumOf('เงินสด')) + '</td><td colspan="2"></td></tr>');
-    foot.push('<tr class="sub"><td colspan="6" class="r">รับชำระด้วยเงินโอน ' + fmt(cntOf('โอน')) + ' รายการ</td><td class="r">' + fmt(sumOf('โอน')) + '</td><td colspan="2"></td></tr>');
+    foot.push('<tr class="sub"><td colspan="7" class="r">รับชำระด้วยเงินสด ' + fmt(cntOf('เงินสด')) + ' รายการ</td><td class="r">' + fmt(sumOf('เงินสด')) + '</td><td colspan="2"></td></tr>');
+    foot.push('<tr class="sub"><td colspan="7" class="r">รับชำระด้วยเงินโอน ' + fmt(cntOf('โอน')) + ' รายการ</td><td class="r">' + fmt(sumOf('โอน')) + '</td><td colspan="2"></td></tr>');
     const oth = recs.length - cntOf('เงินสด') - cntOf('โอน');
-    if (oth) foot.push('<tr class="sub"><td colspan="6" class="r">ช่องทางอื่น ' + fmt(oth) + ' รายการ</td><td class="r">' + fmt(total - sumOf('เงินสด') - sumOf('โอน')) + '</td><td colspan="2"></td></tr>');
+    if (oth) foot.push('<tr class="sub"><td colspan="7" class="r">ช่องทางอื่น ' + fmt(oth) + ' รายการ</td><td class="r">' + fmt(total - sumOf('เงินสด') - sumOf('โอน')) + '</td><td colspan="2"></td></tr>');
   }
-  foot.push('<tr class="tot"><td colspan="6" class="r">ยอดรวมทั้งสิ้น <span class="bt">(' + bahtText(total) + ')</span></td><td class="r">' + fmt(total) + '</td><td colspan="2">' + fmt(recs.length) + ' รายการ</td></tr>');
+  foot.push('<tr class="tot"><td colspan="7" class="r">ยอดรวมทั้งสิ้น <span class="bt">(' + bahtText(total) + ')</span></td><td class="r">' + fmt(total) + '</td><td colspan="2">' + fmt(recs.length) + ' รายการ</td></tr>');
   foot.forEach(h => tb.insertAdjacentHTML('beforeend', h));
   if (over()) {
     for (let i = 0; i < foot.length; i++) tb.lastElementChild.remove();
@@ -2165,6 +2291,8 @@ function catPages(stage, c, rep) {
   return pages;
 }
 
+/* v8: หมวดที่มีรายการในช่วงรายงาน — โหมด "ทุกหมวด" แนบหน้ารายละเอียดเฉพาะหมวดเหล่านี้ (เลือกหมวดเดียว = แสดงเสมอแม้ว่าง) */
+const catsWithData = range => CAT_KEYS.filter(c => catRecords(c).some(r => inRange(r.date, range)));
 async function buildReport() {
   const tok = ++repToken;
   if (!S.rep.ref) S.rep.ref = todayIso();
@@ -2175,9 +2303,11 @@ async function buildReport() {
   try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { /* ใช้ฟอนต์สำรอง */ }
   if (tok !== repToken) return;
   const stage = $('#stage'); stage.innerHTML = '';
-  if (S.rep.cat === 'ALL') { summaryPage(stage, rep); CAT_KEYS.forEach(c => catPages(stage, c, rep)); } else catPages(stage, S.rep.cat, rep);
+  const withData = catsWithData(rep.range), skipped = CAT_KEYS.filter(c => !withData.includes(c));
+  if (S.rep.cat === 'ALL') { summaryPage(stage, rep, skipped); withData.forEach(c => catPages(stage, c, rep)); } else catPages(stage, S.rep.cat, rep);
   const pages = $$('.a4', stage); pages.forEach((p, i) => { $('.pn', p).textContent = 'หน้า ' + (i + 1) + ' / ' + pages.length; });
-  $('#repInfo').textContent = 'รายงาน' + rep.label + ' • ' + pages.length + ' หน้า A4 แนวนอน';
+  $('#repInfo').textContent = 'รายงาน' + rep.label + ' • ' + pages.length + ' หน้า A4 แนวนอน' +
+    (S.rep.cat === 'ALL' && skipped.length ? ' • ไม่แนบหมวด ' + skipped.join(', ') + ' (ไม่มีรายการ)' : '');
   const pv = $('#repPreview'); pv.innerHTML = stage.innerHTML; fitPreview();
 }
 function fitPreview() {
@@ -2220,13 +2350,14 @@ function exportXlsx(btn) {
   if (typeof XLSX === 'undefined') return toast('err', 'สร้าง Excel ไม่สำเร็จ', 'โหลดไลบรารี SheetJS ไม่สำเร็จ — ตรวจสอบอินเทอร์เน็ต');
   setBusy(btn, true, 'กำลังสร้าง Excel...');
   try {
-    const wb = XLSX.utils.book_new(); const ri = repInfoOf(); const keys = S.rep.cat === 'ALL' ? CAT_KEYS : [S.rep.cat];
+    const wb = XLSX.utils.book_new(); const ri = repInfoOf(); const keys = S.rep.cat === 'ALL' ? catsWithData(ri.range) : [S.rep.cat];
+    if (!keys.length) { toast('warn', 'ไม่มีรายการในช่วงนี้', 'ช่วง' + ri.label + ' ไม่มีรายการปรับในทุกหมวด จึงไม่สร้างไฟล์ Excel'); return; }
     keys.forEach(c => {
       const C = CATS[c]; const all = catRecords(c); const recs = all.filter(r => inRange(r.date, ri.range)).sort(cmpRec);
-      const aoa = [[C.title + ' แผนกรักษาความปลอดภัย ' + (ri.period === 'year' ? 'ปี. ' + ri.year : ri.label)], ['ลำดับ', 'วันที่', 'ชื่อ-นามสกุล', 'รหัสบัตรประชาชน', 'No. เอกสารปรับ', 'รายละเอียดการปรับ', 'จำนวนเงิน', 'วิธีชำระเงิน', 'หมายเหตุ']];
+      const aoa = [[C.title + ' แผนกรักษาความปลอดภัย ' + (ri.period === 'year' ? 'ปี. ' + ri.year : ri.label)], ['ลำดับ', 'วันที่', 'ชื่อ-นามสกุล', 'รหัสบัตรประชาชน', 'No. เอกสารปรับ', 'รายละเอียดการปรับ', 'จำนวนเงิน', 'วิธีชำระเงิน', 'หมายเหตุ', 'ชั้น']];   // ชั้นต่อท้ายเป็นคอลัมน์ J เพื่อคงตำแหน่ง A–I ตามไฟล์ต้นฉบับ
       /* วันที่เขียนเป็นเลขวันที่ของ Excel โดยตรง (นับจาก 30/12/1899 แบบ UTC) — ไม่ผ่าน Date ท้องถิ่น จึงไม่เลื่อนวันตามเขตเวลา */
       const serial = iso => { const p = iso.split('-'); return (Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(1899, 11, 30)) / 86400000; };
-      recs.forEach((r, i) => aoa.push([i + 1, serial(r.date), r.name, S.cfg.showId ? (r.idcard || '-') : maskId(r.idcard), r.docNo, r.detail, r.amount, r.pay, r.note || null]));
+      recs.forEach((r, i) => aoa.push([i + 1, serial(r.date), r.name, S.cfg.showId ? (r.idcard || '-') : maskId(r.idcard), r.docNo, r.detail, r.amount, r.pay, r.note || null, floorLabel(r.floor) || null]));
       const last = recs.length + 2; const tot = recs.reduce((s, r) => s + r.amount, 0);
       aoa.push([null, null, 'ยอดรวม', null, null, null, null, null, null]);
       aoa.push([null, null, 'เงินสด', null, null, null, null, null, null]);
@@ -2238,9 +2369,9 @@ function exportXlsx(btn) {
       ws['G' + (last + 2)] = { t: 'n', f: recs.length ? 'SUMIF(' + hg + ',"เงินสด",' + rg + ')' : '0', v: recs.filter(r => r.pay === 'เงินสด').reduce((s, r) => s + r.amount, 0), z: '#,##0' };
       ws['G' + (last + 3)] = { t: 'n', f: recs.length ? 'SUMIF(' + hg + ',"โอน",' + rg + ')' : '0', v: recs.filter(r => r.pay === 'โอน').reduce((s, r) => s + r.amount, 0), z: '#,##0' };
       ws['H' + (last + 1)] = { t: 's', v: bahtText(tot) };
-      ws['!ref'] = 'A1:I' + (last + 3);
-      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 8 } }, { s: { r: last, c: 2 }, e: { r: last, c: 5 } }, { s: { r: last + 1, c: 2 }, e: { r: last + 1, c: 5 } }, { s: { r: last + 2, c: 2 }, e: { r: last + 2, c: 5 } }, { s: { r: last, c: 7 }, e: { r: last, c: 8 } }];
-      ws['!cols'] = [{ wch: 7 }, { wch: 12 }, { wch: 38 }, { wch: 20 }, { wch: 14 }, { wch: 50 }, { wch: 12 }, { wch: 13 }, { wch: 22 }];
+      ws['!ref'] = 'A1:J' + (last + 3);
+      ws['!merges'] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 9 } }, { s: { r: last, c: 2 }, e: { r: last, c: 5 } }, { s: { r: last + 1, c: 2 }, e: { r: last + 1, c: 5 } }, { s: { r: last + 2, c: 2 }, e: { r: last + 2, c: 5 } }, { s: { r: last, c: 7 }, e: { r: last, c: 8 } }];
+      ws['!cols'] = [{ wch: 7 }, { wch: 12 }, { wch: 38 }, { wch: 20 }, { wch: 14 }, { wch: 50 }, { wch: 12 }, { wch: 13 }, { wch: 22 }, { wch: 12 }];
       XLSX.utils.book_append_sheet(wb, ws, C.sheet);
     });
     XLSX.writeFile(wb, 'สรุปยอดปรับแผนกรักษาความปลอดภัย_' + ri.key + '.xlsx'); toast('ok', 'สร้างไฟล์ Excel สำเร็จ', keys.length + ' ชีต • รูปแบบเดียวกับไฟล์ต้นฉบับ');
@@ -2263,7 +2394,7 @@ function openSettings() {
     desc: 'ข้อมูลอ่านจากไฟล์รายปีในโฟลเดอร์ Google Drive (เพิ่มไฟล์ปีใหม่แล้วระบบเห็นเอง) และแนบไฟล์หลักฐานขึ้น Drive',
     body:
       '<div class="f" style="margin-bottom:12px"><label for="stUrl">Web App URL (Google Apps Script)</label><input type="url" id="stUrl" placeholder="' + esc(CONFIG.GAS_URL) + '" value="' + esc(S.cfg.gasUrl || '') + '"><span class="hint">ปล่อยว่าง = ใช้ URL ที่ฝังไว้ในโค้ด (ได้จาก Deploy → Manage deployments → Web app)</span></div>' +
-      '<div class="f" style="margin-bottom:12px"><label for="stKey">รหัสเข้าถึง (ACCESS_KEY)</label><input type="password" id="stKey" autocomplete="off" placeholder="ถ้ากำหนดไว้ใน Code_Fines_v3.gs" value="' + esc(S.cfg.accessKey || '') + '"></div>' +
+      '<div class="f" style="margin-bottom:12px"><label for="stKey">รหัสเข้าถึง (ACCESS_KEY)</label><input type="password" id="stKey" autocomplete="off" placeholder="ถ้ากำหนดไว้ใน Code_Fines_v6.gs" value="' + esc(S.cfg.accessKey || '') + '"></div>' +
       '<label class="sw"><input type="checkbox" id="stShowId"' + (S.cfg.showId ? ' checked' : '') + '>แสดงเลขบัตรประชาชน/เลขนิติบุคคลแบบเต็ม (ตาราง รายงาน และ Excel)</label>' +
       '<div class="hint" id="stTest" style="margin-top:10px;min-height:22px"></div>' +
       '<div class="sec"><h4>ข้อมูลในระบบ ' + fmt(S.records.length) + ' รายการ</h4>' + (cloud && S.meta ? '<div class="hint" style="margin-top:4px">' + esc(metaText(S.meta)) + '</div>' : '') + '<div class="row" style="justify-content:flex-start;margin-top:6px">' +
@@ -2278,7 +2409,7 @@ function openSettings() {
       { label: 'บันทึกและเชื่อมต่อ', cls: 'dark', icon: 'check', onClick: async () => {
         const url = $('#stUrl').value.trim();
         S.cfg.gasUrl = url; S.cfg.accessKey = $('#stKey').value; S.cfg.showId = $('#stShowId').checked; saveCfg(); syncIdBtn();
-        toast('ok', 'บันทึกการตั้งค่าแล้ว', isCloud() ? 'กำลังอ่านข้อมูลจาก Google Drive...' : 'ใช้งานโหมดในเครื่อง'); loadAll(); } }
+        toast('ok', 'บันทึกการตั้งค่าแล้ว', isCloud() ? 'กำลังอ่านข้อมูลจาก Google Drive...' : 'ใช้งานโหมดในเครื่อง'); S.sync.stamp = ''; loadAll({ force: true }); } }   // เปลี่ยน URL/รหัส → อ่านใหม่ทั้งหมด
     ],
     onOpen: (ov, close) => {
       const on = (id, fn) => { const e = $('#' + id, ov); if (e) e.addEventListener('click', fn); };
@@ -2307,7 +2438,7 @@ async function testConn(bt) {
   try {
     const d = await jsonp({ action: 'ping' });
     if (!d || !d.ok) throw new Error((d && d.error) || 'เซิร์ฟเวอร์ตอบกลับผิดรูปแบบ');
-    out.className = 'hint'; out.style.color = 'var(--ok)'; out.textContent = '✓ เชื่อมต่อสำเร็จ — พบข้อมูล หมวด A ' + d.counts.A + ' • B ' + d.counts.B + ' • C ' + d.counts.C + ' รายการ' + (d.meta && d.meta.files ? ' • ' + metaText(d.meta) : '') + (apiVerNum(d.version) >= CONFIG.API_VER_MIN ? ' • สคริปต์รุ่น ' + d.version : ' • ⚠ สคริปต์บนเซิร์ฟเวอร์เป็นรุ่น ' + (d.version || 'เก่า') + ' — แนะนำวาง Code_Fines_v3.gs แล้ว Deploy เป็น New version เพื่อให้ยืนยันผลบันทึกได้แม่นยำ');
+    out.className = 'hint'; out.style.color = 'var(--ok)'; out.textContent = '✓ เชื่อมต่อสำเร็จ — พบข้อมูล หมวด A ' + d.counts.A + ' • B ' + d.counts.B + ' • C ' + d.counts.C + ' รายการ' + (d.meta && d.meta.files ? ' • ' + metaText(d.meta) : '') + (apiVerNum(d.version) >= CONFIG.API_VER_FAST ? ' • สคริปต์รุ่น ' + d.version + ' (โหมดซิงก์เร็ว)' : apiVerNum(d.version) >= CONFIG.API_VER_MIN ? ' • สคริปต์รุ่น ' + d.version + ' — แนะนำอัปเดตเป็น Code_Fines_v6.gs เพื่อซิงก์/บันทึกเร็วขึ้น' : ' • ⚠ สคริปต์บนเซิร์ฟเวอร์เป็นรุ่น ' + (d.version || 'เก่า') + ' — แนะนำวาง Code_Fines_v6.gs แล้ว Deploy เป็น New version เพื่อให้ยืนยันผลบันทึกได้แม่นยำ');
   } catch (e) { out.className = 'hint bad'; out.style.color = ''; out.textContent = '✗ ' + e.message; }
   finally { S.cfg.gasUrl = prev.u; S.cfg.accessKey = prev.k; setBusy(bt, false); }
 }
@@ -2415,7 +2546,7 @@ function init() {
   if (darkMQ && darkMQ.addEventListener) darkMQ.addEventListener('change', () => { if (S.cfg.theme === 'auto') applyTheme(true); });
   applyTheme(false);
   $('#btnId').addEventListener('click', () => { S.cfg.showId = !S.cfg.showId; saveCfg(); syncIdBtn(); });
-  $('#btnRefresh').addEventListener('click', async e => { const b = e.currentTarget; b.disabled = true; const ok = await loadAll(); b.disabled = false; if (ok) toast('ok', 'โหลดข้อมูลใหม่แล้ว', fmt(S.records.length) + ' รายการ'); });
+  $('#btnRefresh').addEventListener('click', async e => { const b = e.currentTarget; b.disabled = true; const ok = await loadAll({ force: true }); b.disabled = false; if (ok) toast('ok', 'โหลดข้อมูลใหม่แล้ว', fmt(S.records.length) + ' รายการ'); });
   // Dashboard: ช่วงเวลา
   $$('#periodSeg button').forEach(b => b.addEventListener('click', () => { S.period = b.dataset.v; renderDash(); }));
   $('#pPrev').addEventListener('click', () => { S.ref = shiftRef(S.period, S.ref, -1); renderDash(); });
@@ -2438,7 +2569,9 @@ function init() {
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-add]'); if (b) openForm(b.dataset.add); });
   document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; const o = $('.fm-overlay:not([hidden])'); if (o && !$('#modalRoot .overlay')) closeForm(o.dataset.cat); });
   loadLocal(); syncIdBtn();                                  // แสดงข้อมูลทันที แล้วค่อยซิงก์คลาวด์
+  if (isCloud()) { const st = getStamp(); if (st && S.records.length) { S.sync.stamp = st.stamp; S.meta = st.meta || null; } }   // แคชตรงกับ URL นี้ → ถามแค่ "เปลี่ยนไหม"
   setSync(isCloud() ? 'syncing' : 'local'); if (isCloud()) loadAll();
+  startAutoSync();
   tickClock(); setInterval(tickClock, 1000);
   startSplash(); startIdle(); setupPwa();
 }
