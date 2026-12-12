@@ -4,11 +4,13 @@
 <meta charset="UTF-8">
 <!--
   ============================================================
-  SBK Fines v10 — ระบบบันทึกสรุปยอดปรับและชดใช้ค่าเสียหาย
+  SBK Fines v11 — ระบบบันทึกสรุปยอดปรับและชดใช้ค่าเสียหาย
   แผนกรักษาความปลอดภัย ศูนย์การค้า Seacon Bangkae
   Single-file HTML SPA  |  Backend: Code_Fines_v7.gs (Google Apps Script + Google Drive/Sheets)
   หมวด A ปรับบัตรสูญหาย | หมวด B ปรับผู้รับเหมาทำผิดระเบียบ | หมวด C ยินยอมชดใช้ค่าเสียหาย
 
+  v11: • ก้อนตั๋วการ์ดหมวด A/B/C และ "รายการประจำวันนี้": ตัวเลข "จำนวนรายการ" ใหญ่เด่นที่สุด
+         ตัวอักษรหมวด/วันที่ลดเป็นตัวรอง (Code_Fines_v7.gs ใช้ตัวเดิม ไม่ต้อง Deploy ใหม่)
   v10: • ย้ายช่อง "ชั้น" ขึ้นไปอยู่ข้าง "ชื่อ-นามสกุล / ชื่อบริษัท"
        • เพิ่มช่อง "ผู้ปรับ / ผู้ลงข้อมูล" (ดรอปดาวน์รายชื่อ รปภ. — แก้รายชื่อได้ที่ STAFF ด้านล่าง) แทนจุดเดิมของ "ชั้น"
          จำชื่อที่เลือกล่าสุดไว้ในเครื่องให้อัตโนมัติ • แสดงในตาราง/ค้นหา/รายงาน A4/Excel/Google Sheets (คู่ Code_Fines_v7.gs)
@@ -888,6 +890,14 @@ html[data-theme=dark] #btnPrint{background:linear-gradient(135deg,#3b3f86,#2e327
 
 /* v5: ตัวอักษรหมวด A/B/C บนก้อนตั๋วเล็กลง 35% (เดิม clamp(36px,3vw,46px) → ×0.65) */
 .tkt:not(.T) .tk-stub b.lt{font-size:clamp(23.4px,1.95vw,29.9px);line-height:1.1}
+
+/* v11: ก้อนตั๋วการ์ดเล็ก — "จำนวนรายการ" คือข้อมูลหลัก จึงใหญ่เด่นที่สุด
+   ตัวอักษรหมวด (A/B/C) และวันที่ (TODAY) เป็นตัวรอง ขนาดเล็กกว่า (ไม่กระทบก้อนตั๋วใหญ่ ALL CATEGORIES ที่ใช้ #heroTicket) */
+.tkt .tk-stub b.lt,.tkt .tk-stub b.lt.ltc,.tkt:not(.T) .tk-stub b.lt{font:700 clamp(17px,1.35vw,21px)/1.15 'Prompt';opacity:.9;text-shadow:none;letter-spacing:.5px}
+.tkt .tk-stub b.cn{font:800 clamp(34px,3vw,46px)/1.05 'Prompt';font-variant-numeric:tabular-nums;text-shadow:0 3px 12px rgba(0,0,0,.22);margin:1px 0 0}
+.tkt .tk-stub .un{margin-top:1px}
+.tkt.T .tk-stub b.lt::before{content:"วันที่ ";font:600 .72em 'Prompt';opacity:.9}
+@media (max-width:760px){.tkt .tk-stub b.cn{font-size:34px}.tkt .tk-stub b.lt,.tkt .tk-stub b.lt.ltc,.tkt:not(.T) .tk-stub b.lt{font-size:17px}}
 </style>
 </head>
 <body class="theme-T on-dash">
@@ -991,7 +1001,7 @@ html[data-theme=dark] #btnPrint{background:linear-gradient(135deg,#3b3f86,#2e327
         <button class="nav" data-go="B" type="button"><svg class="i"><use href="#i-hat"/></svg><span>หมวด B <small class="hide-m">ผู้รับเหมา</small></span><i class="dot"></i></button>
         <button class="nav" data-go="C" type="button"><svg class="i"><use href="#i-hand"/></svg><span>หมวด C <small class="hide-m">ชดใช้</small></span><i class="dot"></i></button>
         <button class="nav" data-go="report" type="button"><svg class="i"><use href="#i-report"/></svg><span>รายงาน</span></button>
-        <span class="tabfoot">เวอร์ชัน <span id="verTxt">v10</span> • <span id="recCount">—</span></span>
+        <span class="tabfoot">เวอร์ชัน <span id="verTxt">v11</span> • <span id="recCount">—</span></span>
       </nav>
     </header>
 
@@ -1091,7 +1101,7 @@ html[data-theme=dark] #btnPrint{background:linear-gradient(135deg,#3b3f86,#2e327
 
 <script>
 /* =====================================================================
-   SBK Fines v10 — JavaScript
+   SBK Fines v11 — JavaScript
    โครงสร้าง: 1) CONFIG/SEED  2) PURE (ทดสอบได้)  3) Storage/State  4) UI helper
               5) Cloud API   6) หมวด A/B/C  7) Dashboard  8) รายงาน/Export
               9) Settings/PWA  10) Splash/Idle lock  11) init
@@ -1100,7 +1110,7 @@ html[data-theme=dark] #btnPrint{background:linear-gradient(135deg,#3b3f86,#2e327
 
 /* ============ 1) CONFIG ============ */
 const CONFIG = {
-  APP_VER: 'v10',
+  APP_VER: 'v11',
   API_VER_FAST: 6,               // Code_Fines_v6 ขึ้นไป: แคช + notModified + ใบตอบรับแบบรอ
   SYNC_INTERVAL_MS: 60000,       // ซิงก์อัตโนมัติขณะเปิดหน้าจอ
   STAMP_KEY: 'sbkfines.v2.stamp',
